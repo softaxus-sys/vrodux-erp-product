@@ -15,7 +15,9 @@ public sealed record AttendanceLogDto(
     int?      LateMinutes,
 
     DateTime  CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    string?   CheckInLocation  = null,
+    string?   CheckOutLocation = null);
 
 public sealed record AttendanceTodayDto(string Date, int Total, int Present, int Absent, int Late);
 

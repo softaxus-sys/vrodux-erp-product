@@ -101,16 +101,16 @@ export function useCancelMyLeave() {
 }
 
 export function useCheckIn() {
-  return useSelfMutation<void, unknown>(
-    () => selfApi.checkIn(),
+  return useSelfMutation<string | undefined, unknown>(
+    (location) => selfApi.checkIn(location),
     ["attendance-today", "attendance"],
     "Checked in.",
   );
 }
 
 export function useCheckOut() {
-  return useSelfMutation<void, unknown>(
-    () => selfApi.checkOut(),
+  return useSelfMutation<string | undefined, unknown>(
+    (location) => selfApi.checkOut(location),
     ["attendance-today", "attendance"],
     "Checked out.",
   );

@@ -20,6 +20,8 @@ internal sealed class AttendanceLogConfiguration : IEntityTypeConfiguration<Atte
         builder.Property(x => x.WorkingHours).HasPrecision(5, 2);
         builder.Property(x => x.Status).IsRequired().HasMaxLength(30);
         builder.Property(x => x.Notes).HasMaxLength(500);
+        builder.Property(x => x.CheckInLocation).HasMaxLength(300);
+        builder.Property(x => x.CheckOutLocation).HasMaxLength(300);
         builder.Property(x => x.CreatedAt).IsRequired();
 
         // Unique constraint: one record per employee per date

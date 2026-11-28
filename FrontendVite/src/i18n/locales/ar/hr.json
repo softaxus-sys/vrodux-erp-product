@@ -963,6 +963,7 @@
     "payslipBank": "الحساب البنكي",
     "payslipIban": "الآيبان",
     "payslipNote": "هذه القسيمة صادرة إلكترونيًا ولا تحتاج إلى توقيع.",
-    "downloadPdf": "PDF"
+    "downloadPdf": "PDF",
+    "locationPlaceholder": "موقعك (مثلاً المكتب، الموقع، العميل)"
   }
 }

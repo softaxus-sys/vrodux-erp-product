@@ -48,6 +48,9 @@ export interface MyAttendanceTodayDto {
   scheduleEnd?: string | null;
   graceMinutes?: number;
   isWorkingDay?: boolean;
+  /** Where the employee said they were (free text), e.g. a site or client office. */
+  checkInLocation?: string | null;
+  checkOutLocation?: string | null;
 }
 
 export interface ApplyLeavePayload {
@@ -110,8 +113,10 @@ export const selfApi = {
   getAttendanceToday: (): Promise<MyAttendanceTodayDto> =>
     rawApiClient.get(`${BASE}/attendance/today`),
 
-  checkIn:  (): Promise<MyAttendanceTodayDto> => rawApiClient.post(`${BASE}/attendance/check-in`, {}),
-  checkOut: (): Promise<MyAttendanceTodayDto> => rawApiClient.post(`${BASE}/attendance/check-out`, {}),
+  checkIn:  (location?: string): Promise<MyAttendanceTodayDto> =>
+    rawApiClient.post(`${BASE}/attendance/check-in`, { location: location?.trim() || null }),
+  checkOut: (location?: string): Promise<MyAttendanceTodayDto> =>
+    rawApiClient.post(`${BASE}/attendance/check-out`, { location: location?.trim() || null }),
 
   getPayslips: (p: SelfPageParams = {}): Promise<SelfPaged<EmployeePayslipDto>> =>
     rawApiClient.get(`${BASE}/payslips?${pageQs(p, 24)}`),

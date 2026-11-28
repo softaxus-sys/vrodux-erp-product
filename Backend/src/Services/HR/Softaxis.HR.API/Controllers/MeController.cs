@@ -71,13 +71,15 @@ public sealed class MeController(ISender sender) : HrControllerBase
 
     [HttpPost("attendance/check-in")]
     [RequirePermission("hr.self.attendance")]
-    public async Task<IActionResult> CheckIn(CancellationToken ct) =>
-        OkOrError(await sender.Send(new CheckInCommand(), ct));
+    public async Task<IActionResult> CheckIn([FromBody] AttendanceLocationRequest? req, CancellationToken ct) =>
+        OkOrError(await sender.Send(new CheckInCommand(req?.Location), ct));
 
     [HttpPost("attendance/check-out")]
     [RequirePermission("hr.self.attendance")]
-    public async Task<IActionResult> CheckOut(CancellationToken ct) =>
-        OkOrError(await sender.Send(new CheckOutCommand(), ct));
+    public async Task<IActionResult> CheckOut([FromBody] AttendanceLocationRequest? req, CancellationToken ct) =>
+        OkOrError(await sender.Send(new CheckOutCommand(req?.Location), ct));
+
+    public sealed record AttendanceLocationRequest(string? Location);
 
     // ── Payslips ─────────────────────────────────────────────────────────
     [HttpGet("payslips")]

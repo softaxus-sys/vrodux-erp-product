@@ -163,7 +163,9 @@ internal static class SelfAttendance
             schedule?.StartTime,
             schedule?.EndTime,
             schedule?.GraceMinutes ?? 0,
-            WorkScheduleRules.IsWorkingDay(schedule, local));
+            WorkScheduleRules.IsWorkingDay(schedule, local),
+            log?.CheckInLocation,
+            log?.CheckOutLocation);
     }
 
     /// <summary>Hours between two HH:mm stamps, rounded to two decimals; null if unparseable.</summary>
@@ -266,6 +268,7 @@ internal sealed class CheckInHandler(HrDbContext db, ICurrentUser currentUser)
             // rather than refusing, otherwise an employee who arrives late can never check in.
             log.Update(now, log.CheckOut, log.WorkingHours, "present", log.Notes, late);
         }
+        log.SetCheckInLocation(cmd.Location);
 
         await db.SaveChangesAsync(ct);
         return Result.Success(SelfAttendance.ToDto(log, schedule));
@@ -292,6 +295,7 @@ internal sealed class CheckOutHandler(HrDbContext db, ICurrentUser currentUser)
 
         var now = SelfAttendance.NowIn(schedule);
         log.Update(log.CheckIn, now, SelfAttendance.HoursBetween(log.CheckIn, now), log.Status, log.Notes);
+        log.SetCheckOutLocation(cmd.Location);
 
         await db.SaveChangesAsync(ct);
         return Result.Success(SelfAttendance.ToDto(log, schedule));

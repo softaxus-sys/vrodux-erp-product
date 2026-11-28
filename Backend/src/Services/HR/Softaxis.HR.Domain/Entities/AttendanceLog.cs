@@ -45,6 +45,15 @@ public sealed class AttendanceLog
     /// </summary>
     public int?      LateMinutes  { get; private set; }
 
+    /// <summary>Where the employee said they were when checking in / out (free text, e.g. a site or client office).</summary>
+    public string?   CheckInLocation  { get; private set; }
+    public string?   CheckOutLocation { get; private set; }
+
+    public void SetCheckInLocation(string? location)  => CheckInLocation  = Clip(location);
+    public void SetCheckOutLocation(string? location) => CheckOutLocation = Clip(location);
+    private static string? Clip(string? v) =>
+        string.IsNullOrWhiteSpace(v) ? null : (v.Trim().Length > 300 ? v.Trim()[..300] : v.Trim());
+
     public DateTime  CreatedAt    { get; private set; }
     public DateTime? UpdatedAt    { get; private set; }
 

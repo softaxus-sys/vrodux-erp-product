@@ -22,7 +22,7 @@ import { cn, formatCurrency, fitTextClass } from "@/lib/utils";
 import { useCurrency } from "@/hooks/use-currency";
 import type { AccountDto as Account, AccountTypeDto } from "@/lib/finance/finance.api";
 import {
-  useAccounts, useAccountingSummary,
+  useAccounts, useAccountingSummary, useAccountLedger,
   useCreateAccount, useUpdateAccount, useDeleteAccount,
   useAccountTypes, useCreateAccountType, useUpdateAccountType, useDeleteAccountType, useReorderAccountTypes,
 } from "@/hooks/finance/use-finance";
@@ -31,6 +31,7 @@ import { exportPdf } from "@/lib/pdf";
 import { ExportMenu } from "@/components/ui/export-menu";
 import type { CreateAccountRequest } from "@/lib/finance/finance.api";
 import { Can } from "@/components/auth/can";
+import { Pager } from "@/components/ui/pager";
 import { toast } from "sonner";
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -241,9 +242,110 @@ function AccountDrawer({
               </div>
             </div>
           )}
+
+          <AccountEntries accountId={account.id} currency={currency} />
         </div>
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+const ENTRIES_PAGE_SIZE = 15;
+
+/**
+ * Journal lines posted to this account, newest first, with the running balance after each.
+ * The ledger endpoint returns the whole account (the running balance needs every line in
+ * order), so paging is done here.
+ */
+function AccountEntries({ accountId, currency }: { accountId: string; currency: string }) {
+  const { t } = useTranslation("finance");
+  const [from, setFrom] = React.useState("");
+  const [to, setTo] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const { data, isLoading, isError, error } = useAccountLedger(accountId, from || undefined, to || undefined);
+
+  React.useEffect(() => { setPage(1); }, [accountId, from, to]);
+
+  const rows = React.useMemo(() => [...(data?.entries ?? [])].reverse(), [data]);
+  const totalPages = Math.max(1, Math.ceil(rows.length / ENTRIES_PAGE_SIZE));
+  const shown = rows.slice((page - 1) * ENTRIES_PAGE_SIZE, page * ENTRIES_PAGE_SIZE);
+  const money = (n: number) => (n ? formatCurrency(n, currency) : "—");
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <h3 className="text-sm font-semibold">{t("accounting.drawer.entries", { defaultValue: "Journal entries" })}</h3>
+        <div className="flex items-center gap-1">
+          <Input type="date" className="h-8 w-[130px] text-xs" value={from} onChange={e => setFrom(e.target.value)} />
+          <span className="text-xs text-muted-foreground">–</span>
+          <Input type="date" className="h-8 w-[130px] text-xs" value={to} onChange={e => setTo(e.target.value)} />
+        </div>
+      </div>
+
+      {data && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3 text-xs">
+          <div className="rounded-lg border border-border p-2">
+            <p className="text-muted-foreground">{t("accounting.drawer.opening", { defaultValue: "Opening" })}</p>
+            <p className="font-semibold">{formatCurrency(data.openingBalance, currency)}</p>
+          </div>
+          <div className="rounded-lg border border-border p-2">
+            <p className="text-muted-foreground">{t("accounting.drawer.debitsCredits", { defaultValue: "Debits / Credits" })}</p>
+            <p className="font-semibold">{formatCurrency(data.totalDebits, currency)} / {formatCurrency(data.totalCredits, currency)}</p>
+          </div>
+          <div className="rounded-lg border border-border p-2">
+            <p className="text-muted-foreground">{t("accounting.drawer.closing", { defaultValue: "Closing" })}</p>
+            <p className="font-semibold">{formatCurrency(data.closingBalance, currency)}</p>
+          </div>
+        </div>
+      )}
+
+      {isLoading ? (
+        <p className="text-xs text-muted-foreground py-6 text-center">{t("accounting.drawer.loadingEntries", { defaultValue: "Loading entries…" })}</p>
+      ) : isError ? (
+        <p className="text-xs text-destructive py-6 text-center">{(error as Error)?.message}</p>
+      ) : rows.length === 0 ? (
+        <p className="text-xs text-muted-foreground py-6 text-center">{t("accounting.drawer.noEntries", { defaultValue: "No posted entries for this account." })}</p>
+      ) : (
+        <div className="rounded-lg border border-border overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/40 text-muted-foreground">
+                <tr>
+                  <th className="text-start px-2 py-2 font-medium">{t("accounting.drawer.date", { defaultValue: "Date" })}</th>
+                  <th className="text-start px-2 py-2 font-medium">{t("accounting.drawer.entry", { defaultValue: "Entry" })}</th>
+                  <th className="text-end px-2 py-2 font-medium">{t("accounting.drawer.amount", { defaultValue: "Debit / Credit · Balance" })}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {shown.map((e, i) => (
+                  <tr key={`${e.entryNumber}-${i}`}>
+                    <td className="px-2 py-2 whitespace-nowrap">{e.date?.slice(0, 10)}</td>
+                    <td className="px-2 py-2">
+                      <p className="font-mono">{e.entryNumber}</p>
+                      <p className="text-muted-foreground truncate max-w-[200px]" title={e.description}>
+                        {e.description}{e.reference ? ` · ${e.reference}` : ""}
+                      </p>
+                    </td>
+                    <td className="px-2 py-2 text-end whitespace-nowrap">
+                      {e.debit ? <span className="text-success">Dr {money(e.debit)}</span> : null}
+                      {e.debit && e.credit ? <br /> : null}
+                      {e.credit ? <span className="text-destructive">Cr {money(e.credit)}</span> : null}
+                      <p className="text-muted-foreground mt-0.5">
+                        {t("accounting.drawer.balanceAfter", { defaultValue: "Bal" })} {formatCurrency(e.runningBalance, currency)}
+                      </p>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {totalPages > 1 && (
+            <Pager page={page} totalPages={totalPages} totalCount={rows.length}
+              pageSize={ENTRIES_PAGE_SIZE} onPage={setPage} />
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -110,6 +110,9 @@ export interface AttendanceRecordDto {
   note?: string;
   /** Minutes past the grace period at check-in; 0 = on time, undefined = not judged. */
   lateMinutes?: number;
+  /** Where the employee said they were when checking in / out. */
+  checkInLocation?: string;
+  checkOutLocation?: string;
 }
 
 /** The tenant's office hours — what "on time" means. */
@@ -604,6 +607,8 @@ export function mapAttendance(raw: any): AttendanceRecordDto {
     status:       (raw.status as AttendanceStatus) ?? "present",
     note:         raw.note ?? raw.notes ?? undefined,
     lateMinutes:  raw.lateMinutes ?? undefined,
+    checkInLocation:  raw.checkInLocation ?? undefined,
+    checkOutLocation: raw.checkOutLocation ?? undefined,
   };
 }
 

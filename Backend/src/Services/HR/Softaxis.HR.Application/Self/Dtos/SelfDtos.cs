@@ -40,4 +40,6 @@ public sealed record MyAttendanceTodayDto(
     string?  ScheduleStart = null,
     string?  ScheduleEnd   = null,
     int      GraceMinutes  = 0,
-    bool     IsWorkingDay  = true);
+    bool     IsWorkingDay  = true,
+    string?  CheckInLocation  = null,
+    string?  CheckOutLocation = null);

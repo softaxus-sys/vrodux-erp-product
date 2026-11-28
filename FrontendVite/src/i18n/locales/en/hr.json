@@ -959,6 +959,7 @@
     "payslipBank": "Bank account",
     "payslipIban": "IBAN",
     "payslipNote": "This payslip is computer generated and does not require a signature.",
-    "downloadPdf": "PDF"
+    "downloadPdf": "PDF",
+    "locationPlaceholder": "Your location (e.g. office, site, client)"
   }
 }

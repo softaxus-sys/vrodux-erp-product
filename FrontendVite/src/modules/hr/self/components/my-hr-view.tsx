@@ -104,8 +104,20 @@ function CheckInOutButton() {
   const { data: today } = useMyAttendanceToday();
   const checkIn = useCheckIn();
   const checkOut = useCheckOut();
+  // Staff often work away from the office (site visits, client offices), so they say where.
+  const [location, setLocation] = React.useState("");
 
   if (!today) return null;
+
+  const locationBox = (
+    <Input
+      className="h-9 w-56"
+      maxLength={300}
+      placeholder={t("self.locationPlaceholder", { defaultValue: "Your location (e.g. office, site, client)" })}
+      value={location}
+      onChange={e => setLocation(e.target.value)}
+    />
+  );
 
   if (!today.checkIn) {
     return (
@@ -117,7 +129,9 @@ function CheckInOutButton() {
             {t("self.officeHours", { start: today.scheduleStart, end: today.scheduleEnd })}
           </span>
         )}
-        <Button className="h-9 gap-1.5" disabled={checkIn.isPending} onClick={() => checkIn.mutate()}>
+        {locationBox}
+        <Button className="h-9 gap-1.5" disabled={checkIn.isPending}
+          onClick={() => checkIn.mutate(location, { onSuccess: () => setLocation("") })}>
           <LogIn className="h-4 w-4" />{t("self.checkIn")}
         </Button>
       </div>
@@ -128,8 +142,13 @@ function CheckInOutButton() {
     return (
       <div className="flex items-center gap-3">
         <span className="text-xs text-muted-foreground">{t("self.checkedInAt", { time: today.checkIn })}</span>
+        {today.checkInLocation && (
+          <span className="text-xs text-muted-foreground">· {today.checkInLocation}</span>
+        )}
         <LateChip minutes={today.lateMinutes} />
-        <Button variant="outline" className="h-9 gap-1.5" disabled={checkOut.isPending} onClick={() => checkOut.mutate()}>
+        {locationBox}
+        <Button variant="outline" className="h-9 gap-1.5" disabled={checkOut.isPending}
+          onClick={() => checkOut.mutate(location, { onSuccess: () => setLocation("") })}>
           <LogOut className="h-4 w-4" />{t("self.checkOut")}
         </Button>
       </div>
@@ -140,6 +159,8 @@ function CheckInOutButton() {
     <div className="flex items-center gap-2">
       <span className="text-xs text-muted-foreground">
         {t("self.doneForToday", { inTime: today.checkIn, outTime: today.checkOut })}
+        {(today.checkInLocation || today.checkOutLocation) &&
+          ` · ${[today.checkInLocation, today.checkOutLocation].filter(Boolean).join(" → ")}`}
       </span>
       <LateChip minutes={today.lateMinutes} />
     </div>

@@ -19,8 +19,8 @@ public sealed record CancelMyLeaveCommand(Guid LeaveId) : ICommand;
 /// Records a check-in for today. No geolocation or IP is captured — that is a privacy decision
 /// for the tenant, not a default.
 /// </summary>
-public sealed record CheckInCommand  : ICommand<MyAttendanceTodayDto>;
-public sealed record CheckOutCommand : ICommand<MyAttendanceTodayDto>;
+public sealed record CheckInCommand(string? Location = null)  : ICommand<MyAttendanceTodayDto>;
+public sealed record CheckOutCommand(string? Location = null) : ICommand<MyAttendanceTodayDto>;
 
 public sealed class ApplyForLeaveValidator : AbstractValidator<ApplyForLeaveCommand>
 {

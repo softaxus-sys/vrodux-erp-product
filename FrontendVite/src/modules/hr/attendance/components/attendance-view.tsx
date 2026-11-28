@@ -555,9 +555,19 @@ export function AttendanceView() {
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>
                       )}
+                      {rec.checkInLocation && (
+                        <div className="text-[11px] text-muted-foreground mt-0.5 max-w-[200px] truncate" title={rec.checkInLocation}>
+                          {rec.checkInLocation}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {rec.checkOut ? <span className="font-mono text-sm">{rec.checkOut}</span> : <span className="text-muted-foreground text-sm">—</span>}
+                      {rec.checkOutLocation && (
+                        <div className="text-[11px] text-muted-foreground mt-0.5 max-w-[200px] truncate" title={rec.checkOutLocation}>
+                          {rec.checkOutLocation}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-sm font-medium">
                       {rec.hoursWorked ? `${rec.hoursWorked}h` : "—"}
