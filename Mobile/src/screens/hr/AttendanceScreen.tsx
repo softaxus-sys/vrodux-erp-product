@@ -71,6 +71,11 @@ function Row({ record }: { record: AttendanceRecordDto }) {
           <Text style={styles.late}>Late {record.lateMinutes}m</Text>
         ) : null}
       </View>
+      {record.checkInLocation || record.checkOutLocation ? (
+        <Text style={styles.time} numberOfLines={1}>
+          {[record.checkInLocation, record.checkOutLocation].filter(Boolean).join(" → ")}
+        </Text>
+      ) : null}
     </ListItemCard>
   );
 }

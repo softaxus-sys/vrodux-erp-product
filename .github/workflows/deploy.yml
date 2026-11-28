@@ -186,6 +186,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-images
     environment: production
+    # The job's own token is used to fetch the commit on the server (see below).
+    permissions:
+      contents: read
 
     steps:
       - name: Deploy via SSH
@@ -194,12 +197,15 @@ jobs:
           IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           DEPLOY_SHA: ${{ github.sha }}
+          # Short-lived token (expires when this job ends) for the server's git fetch, so the
+          # checkout needs no stored GitHub credentials that can expire or be removed.
+          DEPLOY_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_SSH_PORT || 22 }}
-          envs: IMAGE_TAG,GITHUB_REPOSITORY,DEPLOY_SHA
+          envs: IMAGE_TAG,GITHUB_REPOSITORY,DEPLOY_SHA,DEPLOY_GIT_TOKEN
           command_timeout: 20m
           script: |
             set -euo pipefail
@@ -230,8 +236,12 @@ jobs:
               echo "$(date '+%Y-%m-%d %H:%M:%S') [DEPLOY] Discarding local changes in $APP_DIR/current:" | tee -a "$DEPLOY_LOG"
               git diff --stat | tee -a "$DEPLOY_LOG"
             fi
-            if ! git fetch --depth=1 origin "$DEPLOY_SHA" 2>&1 | tee -a "$DEPLOY_LOG"; then
-              echo "$(date '+%Y-%m-%d %H:%M:%S') [DEPLOY] FAILED — cannot fetch $DEPLOY_SHA in $APP_DIR/current (check the checkout's git credentials)" | tee -a "$DEPLOY_LOG"
+            # Authenticate this one fetch with the job's token, passed as a header so it is never
+            # written into .git/config or the remote URL.
+            GIT_AUTH=$(printf 'x-access-token:%s' "$DEPLOY_GIT_TOKEN" | base64 -w0)
+            if ! git -c http.https://github.com/.extraheader="Authorization: basic $GIT_AUTH" \
+                 fetch --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$DEPLOY_SHA" 2>&1 | tee -a "$DEPLOY_LOG"; then
+              echo "$(date '+%Y-%m-%d %H:%M:%S') [DEPLOY] FAILED — cannot fetch $DEPLOY_SHA in $APP_DIR/current (check DEPLOY_GIT_TOKEN / repository access)" | tee -a "$DEPLOY_LOG"
               exit 1
             fi
             git checkout -f FETCH_HEAD

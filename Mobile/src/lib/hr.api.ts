@@ -39,8 +39,10 @@ export const hrSelfApi = {
     return apiClient.get(`${BASE}/attendance?${qs}`);
   },
 
-  checkIn: (): Promise<MyAttendanceTodayDto> => apiClient.post(`${BASE}/attendance/check-in`, {}),
-  checkOut: (): Promise<MyAttendanceTodayDto> => apiClient.post(`${BASE}/attendance/check-out`, {}),
+  checkIn: (location?: string): Promise<MyAttendanceTodayDto> =>
+    apiClient.post(`${BASE}/attendance/check-in`, { location: location?.trim() || null }),
+  checkOut: (location?: string): Promise<MyAttendanceTodayDto> =>
+    apiClient.post(`${BASE}/attendance/check-out`, { location: location?.trim() || null }),
 
   getLeaves: (p: SelfPageParams = {}): Promise<SelfPaged<LeaveRequestDto>> =>
     apiClient.get(`${BASE}/leaves?${pageQs(p, 25)}`),

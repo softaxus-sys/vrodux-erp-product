@@ -37,6 +37,9 @@ export interface MyAttendanceTodayDto {
   status?: string | null;
   /** 0 = on time, >0 = minutes late, null/undefined = nothing to judge yet. */
   lateMinutes?: number | null;
+  /** Where the employee said they were (free text). */
+  checkInLocation?: string | null;
+  checkOutLocation?: string | null;
   /** The office hours it was judged against, so the screen needs no second call. */
   scheduleStart?: string | null;
   scheduleEnd?: string | null;
@@ -53,6 +56,8 @@ export interface AttendanceRecordDto {
   status: AttendanceStatus;
   note?: string;
   lateMinutes?: number;
+  checkInLocation?: string | null;
+  checkOutLocation?: string | null;
 }
 
 export interface LeaveRequestDto {

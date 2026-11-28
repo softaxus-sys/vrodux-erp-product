@@ -22,7 +22,7 @@ export function useMyAttendance(params: SelfPageParams & { fromDate?: string; to
 export function useCheckIn() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: hrSelfApi.checkIn,
+    mutationFn: (location?: string) => hrSelfApi.checkIn(location),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QK, "attendance-today"] });
       qc.invalidateQueries({ queryKey: [QK, "attendance"] });
@@ -33,7 +33,7 @@ export function useCheckIn() {
 export function useCheckOut() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: hrSelfApi.checkOut,
+    mutationFn: (location?: string) => hrSelfApi.checkOut(location),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QK, "attendance-today"] });
       qc.invalidateQueries({ queryKey: [QK, "attendance"] });

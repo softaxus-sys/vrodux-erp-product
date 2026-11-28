@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAttendanceToday, useCheckIn, useCheckOut, useMyProfile } from "@/hooks/use-hr-self";
@@ -11,7 +11,7 @@ import { HR_PERFORMANCE_VIEW } from "@/lib/hr-performance.api";
 import { ApiError } from "@/lib/api-client";
 import { NOT_LINKED_ERROR_CODE } from "@/types/hr";
 import { Badge, Button, Card, LoadingState, MenuCard } from "@/components/ui";
-import { fontSize, fontWeight, spacing, useAppTheme, type AppColors } from "@/theme";
+import { fontSize, fontWeight, radius, spacing, useAppTheme, type AppColors } from "@/theme";
 import type { HrStackParamList } from "@/navigation/types";
 
 type Props = NativeStackScreenProps<HrStackParamList, "HrHome">;
@@ -34,6 +34,8 @@ export default function HrHomeScreen({ navigation }: Props) {
   const today = useAttendanceToday();
   const checkIn = useCheckIn();
   const checkOut = useCheckOut();
+  // Staff often work away from the office (sites, client offices), so they say where.
+  const [location, setLocation] = useState("");
 
   const notLinked =
     profile.isError && profile.error instanceof ApiError && profile.error.errorCode === NOT_LINKED_ERROR_CODE;
@@ -93,11 +95,26 @@ export default function HrHomeScreen({ navigation }: Props) {
                 <TodayStat label="Check in" value={today.data?.checkIn ?? "—"} />
                 <TodayStat label="Check out" value={today.data?.checkOut ?? "—"} />
               </View>
+              {today.data?.checkInLocation || today.data?.checkOutLocation ? (
+                <Text style={styles.locationText}>
+                  {[today.data?.checkInLocation, today.data?.checkOutLocation].filter(Boolean).join(" → ")}
+                </Text>
+              ) : null}
+              {!today.data?.checkOut ? (
+                <TextInput
+                  style={styles.locationInput}
+                  value={location}
+                  onChangeText={setLocation}
+                  maxLength={300}
+                  placeholder="Your location (e.g. office, site, client)"
+                  placeholderTextColor={colors.subtleForeground}
+                />
+              ) : null}
               <View style={styles.todayButtons}>
                 <Button
                   label={checkIn.isPending ? "..." : "Check In"}
                   icon="log-in"
-                  onPress={() => checkIn.mutate()}
+                  onPress={() => checkIn.mutate(location, { onSuccess: () => setLocation("") })}
                   disabled={Boolean(today.data?.checkIn) || checkIn.isPending}
                   fullWidth
                   style={styles.todayButton}
@@ -106,7 +123,7 @@ export default function HrHomeScreen({ navigation }: Props) {
                   label={checkOut.isPending ? "..." : "Check Out"}
                   icon="log-out"
                   variant="secondary"
-                  onPress={() => checkOut.mutate()}
+                  onPress={() => checkOut.mutate(location, { onSuccess: () => setLocation("") })}
                   disabled={!today.data?.checkIn || Boolean(today.data?.checkOut) || checkOut.isPending}
                   fullWidth
                   style={styles.todayButton}
@@ -208,6 +225,8 @@ function createStyles(colors: AppColors) {
     todayButtons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
     todayButton: { flex: 1 },
     errorText: { color: colors.destructive, fontSize: fontSize.sm },
+    locationText: { color: colors.mutedForeground, fontSize: fontSize.sm, marginTop: spacing.xs },
+    locationInput: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: fontSize.base, color: colors.foreground, backgroundColor: colors.background, marginTop: spacing.sm },
 
     menu: { gap: spacing.sm + 2 },
   });
