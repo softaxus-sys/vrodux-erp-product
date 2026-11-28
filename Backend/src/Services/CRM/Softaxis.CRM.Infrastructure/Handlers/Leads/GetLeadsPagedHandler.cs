@@ -42,7 +42,11 @@ internal sealed class GetLeadsPagedHandler(CrmDbContext db, ILeadAccessGuard acc
         if (!string.IsNullOrWhiteSpace(query.Assignee) && query.Assignee != "all")
         {
             if (query.Assignee == "unassigned")
-                q = q.Where(x => x.AssignedToUserId == null && (x.AssignedTo == null || x.AssignedTo == ""));
+                // Unassigned = no live user owns it. The old test also required a blank AssignedTo name,
+                // so portal leads carrying a stray name (or whitespace), or an owner whose login was
+                // deleted, never showed here even though nobody can act on them.
+                q = q.Where(x => x.AssignedToUserId == null
+                    || !db.Set<IdentityUserView>().Any(u => u.Id == x.AssignedToUserId && !u.IsDeleted));
             else if (Guid.TryParse(query.Assignee, out var ownerId))
                 q = q.Where(x => x.AssignedToUserId == ownerId);
             else

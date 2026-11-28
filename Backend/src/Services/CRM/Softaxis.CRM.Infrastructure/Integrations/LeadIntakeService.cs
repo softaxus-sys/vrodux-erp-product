@@ -74,7 +74,8 @@ public sealed class LeadIntakeService(
         // ── Duplicate detection (configurable) ────────────────────────────────
         var dedupe = ParseDedupe(integration?.DedupeConfig);
         var match = await FindDuplicateAsync(
-            tenantId, email, phone, lead.ExternalLeadId, integration?.ProviderKey, owner?.UserId, dedupe, ct);
+            tenantId, email, phone, lead.ExternalLeadId, integration?.ProviderKey, owner?.UserId, dedupe,
+            ListingKeys(lead).ToList(), ct);
 
         // Two very different situations used to share one answer, "duplicate — skipped":
         //
@@ -270,7 +271,7 @@ public sealed class LeadIntakeService(
     /// </param>
     private async Task<DuplicateMatch?> FindDuplicateAsync(
         Guid tenantId, string? email, string? phone, string? externalId, string? providerKey,
-        Guid? ownerUserId, DedupeRules rules, CancellationToken ct)
+        Guid? ownerUserId, DedupeRules rules, IReadOnlyList<string> listingKeys, CancellationToken ct)
     {
         if (rules.ByExternalId && !string.IsNullOrWhiteSpace(externalId) && !string.IsNullOrWhiteSpace(providerKey))
         {
@@ -292,19 +293,46 @@ public sealed class LeadIntakeService(
         if (ownerUserId is { } oid)
             leads = leads.Where(x => x.AssignedToUserId == oid || x.AssignedToUserId == null);
 
+        // Same person AND same listing = one lead (repeat contact goes on its timeline). Same person on
+        // a DIFFERENT listing is a new enquiry and gets its own lead. The listing a lead is about lives
+        // in its CustomFields (listing_reference / listing_id), which is JSON, so candidates are
+        // narrowed in SQL by email/phone and the listing compared in memory.
         if (rules.ByEmail && !string.IsNullOrWhiteSpace(email))
         {
-            var byEmail = await leads.Where(x => x.Email == email).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
-            if (byEmail is not null) return new DuplicateMatch(byEmail.Value, MatchedOnExternalId: false);
+            var byEmail = await leads.Where(x => x.Email == email)
+                .OrderBy(x => x.CreatedAt).Select(x => new { x.Id, x.CustomFields }).Take(50).ToListAsync(ct);
+            var hit = byEmail.FirstOrDefault(c => SameListing(c.CustomFields, listingKeys));
+            if (hit is not null) return new DuplicateMatch(hit.Id, MatchedOnExternalId: false);
         }
 
         if (rules.ByPhone && !string.IsNullOrWhiteSpace(phone))
         {
-            var byPhone = await leads.Where(x => x.Phone == phone).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
-            if (byPhone is not null) return new DuplicateMatch(byPhone.Value, MatchedOnExternalId: false);
+            var byPhone = await leads.Where(x => x.Phone == phone)
+                .OrderBy(x => x.CreatedAt).Select(x => new { x.Id, x.CustomFields }).Take(50).ToListAsync(ct);
+            var hit = byPhone.FirstOrDefault(c => SameListing(c.CustomFields, listingKeys));
+            if (hit is not null) return new DuplicateMatch(hit.Id, MatchedOnExternalId: false);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether an existing lead is about the same listing as this enquiry. No listing on the enquiry
+    /// (web forms, ads) keeps the old one-lead-per-person rule. An existing lead with no listing only
+    /// matches an enquiry that also has none.
+    /// </summary>
+    internal static bool SameListing(IReadOnlyDictionary<string, string>? customFields, IReadOnlyList<string> incoming)
+    {
+        if (incoming.Count == 0) return true;
+        var existing = new List<string>();
+        if (customFields is not null)
+            foreach (var (k, v) in customFields)
+            {
+                var nk = Normalize(k);
+                if ((nk is "listingreference" or "listingid") && !string.IsNullOrWhiteSpace(v)) existing.Add(v.Trim());
+            }
+        if (existing.Count == 0) return false;
+        return existing.Any(e => incoming.Any(i => string.Equals(e, i, StringComparison.OrdinalIgnoreCase)));
     }
 
     // ── Repeat contact ────────────────────────────────────────────────────────
