@@ -466,7 +466,9 @@ export function LeadsView() {
     search: debouncedSearch || undefined,
     status: statusFilter,
     source: sourceFilter,
-    assignee: effectiveAssignee,
+    // The server's word for "no owner" is "unassigned"; the select uses a sentinel that cannot
+    // clash with a real owner key. Sending the sentinel made the server look for an owner by that name.
+    assignee: effectiveAssignee === UNASSIGNED ? "unassigned" : effectiveAssignee,
     sortBy,
     sortDesc: sortDir === "desc",
     dateFrom: dateFrom || undefined,
@@ -538,7 +540,7 @@ export function LeadsView() {
         const matchMine   = !mineOnly || l.assignedTo === currentUserName;
         const matchAssignee =
           assigneeFilter === "all"        ? true
-          : assigneeFilter === UNASSIGNED ? !l.assignedTo?.trim()
+          : assigneeFilter === UNASSIGNED ? !l.assignedToUserId
           : assigneeKey(l) === assigneeFilter;
         return matchSearch && matchStatus && matchSource && matchMine && matchAssignee;
       })
