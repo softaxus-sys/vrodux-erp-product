@@ -9416,3 +9416,18 @@ Nobody has to type the profile: connecting a site now queues a background fill-i
 - UI: "Reading your website…" (polls every 3 s while pending) → amber "We filled this in for you. Please check it." with a note of what it came from → **Confirm and save**. Failures show the reason. Competitors/Content banners say "Confirm your business profile" for a draft. Once confirmed, the website button becomes "Re-read {domain}" (loads into the form, saves nothing).
 - Migration `AddProfileAutofill` (3 additive columns on `seo_business_profiles`). **Existing sites are not auto-filled on deploy** (it would run AI for every tenant unasked); they use the "Fill in from my website" button.
 - Tests: `Softaxis.Seo.Tests` 107 pass. **Not verified:** migrations not applied; nothing run against a live gateway, a real model or in a browser.
+
+---
+
+## Module 102 — CRM: opportunity and account drawers show the original lead
+
+Converting a lead copies only a few fields onto the account and opportunity, so requirements, attribution,
+portal listing, form responses and notes were visible only on the lead.
+- `GET api/crm/deals/{id}/source-leads` and `GET api/crm/customers/{id}/source-leads` (`GetSourceLeadsHandler`).
+  Nothing is copied, so existing conversions show it too. The caller must be able to read the record, and the
+  leads returned are still scoped by their own lead tier (no lead view permission = no panel).
+- Frontend: `leads/components/lead-enquiry-details.tsx` (sections moved out of the lead drawer, now shared) and
+  `source-leads-panel.tsx` ("Original lead" on the deal and account Overview tabs, with history + documents).
+- `ConvertLeadHandler`: a lead with no company now names the account after the person (then email / phone)
+  instead of creating a blank-named account. Already-blank accounts are not repaired.
+- **Build:** CRM.API 0 errors, `tsc` 0, `vite build` ok, 26 CRM tests pass. **Not runtime-tested.** No migration.

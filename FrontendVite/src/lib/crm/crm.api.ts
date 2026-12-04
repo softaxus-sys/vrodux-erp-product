@@ -707,6 +707,9 @@ export const crmApi = {
   getLeads:       (): Promise<LeadDto[]>          => rawApiClient.get(`${BASE}/leads`),
   getLeadsSummary:(): Promise<LeadsSummaryDto>    => rawApiClient.get(`${BASE}/leads/summary`),
   getLead:        (id: string): Promise<LeadDto>  => rawApiClient.get(`${BASE}/leads/${id}`),
+  /** The lead(s) an opportunity or account was converted from, with everything captured on them. */
+  getSourceLeads: (from: "deals" | "customers", id: string): Promise<LeadDto[]> =>
+    rawApiClient.get(`${BASE}/${from}/${id}/source-leads`),
   createLead:     (l: CreateLeadRequest): Promise<LeadDto> => rawApiClient.post(`${BASE}/leads`, l),
   updateLead:     (id: string, l: UpdateLeadRequest): Promise<void> => rawApiClient.put(`${BASE}/leads/${id}`, l),
   setLeadStatus:  (id: string, status: string): Promise<void> => rawApiClient.patch(`${BASE}/leads/${id}/status`, { status }),

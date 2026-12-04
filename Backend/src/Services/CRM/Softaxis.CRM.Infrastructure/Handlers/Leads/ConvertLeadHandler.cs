@@ -19,7 +19,13 @@ internal sealed class ConvertLeadHandler(CrmDbContext db, ILeadAccessGuard acces
         if (l.Status == "converted")
             return Result.Failure<ConvertLeadResultDto>(Error.Custom("Lead.AlreadyConverted", "Lead is already converted."));
 
-        var customer = new CrmCustomer(l.Company, l.Industry, l.Country, l.City, "",
+        // Company is optional on a lead (most portal and ad enquiries are individuals), so the account
+        // falls back to the person. Without this it was created with a blank name.
+        var accountName = new[] { l.Company, l.FullName, l.Email, l.Phone }
+            .Select(s => s?.Trim())
+            .FirstOrDefault(s => !string.IsNullOrEmpty(s)) ?? "Unnamed account";
+
+        var customer = new CrmCustomer(accountName, l.Industry, l.Country, l.City, "",
             l.Phone, l.Email, "standard", l.AssignedTo, l.Notes ?? "",
             accountManagerUserId: l.AssignedToUserId);
         db.Customers.Add(customer);
@@ -36,12 +42,13 @@ internal sealed class ConvertLeadHandler(CrmDbContext db, ILeadAccessGuard acces
 
         // Include the lead's person name in the auto title so the opportunity is findable
         // by either the company or the person (pipeline search matches title + company).
-        var autoTitle = string.IsNullOrWhiteSpace(l.FullName?.Trim())
-            ? $"{l.Company} — New Opportunity"
-            : $"{l.Company} — {l.FullName}".Trim(' ', '—');
+        var person = l.FullName.Trim();
+        var autoTitle = person.Length == 0 || string.Equals(person, accountName, StringComparison.OrdinalIgnoreCase)
+            ? $"{accountName} — New Opportunity"
+            : $"{accountName} — {person}";
         var deal = new Deal(
             string.IsNullOrWhiteSpace(cmd.DealTitle) ? autoTitle : cmd.DealTitle!,
-            l.Company, cmd.DealValue ?? l.EstimatedValue, "qualified", l.Priority,
+            accountName, cmd.DealValue ?? l.EstimatedValue, "qualified", l.Priority,
             20, cmd.ExpectedCloseDate ?? DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd"),
             l.AssignedTo, l.Source, l.Industry, l.Notes ?? "", forecastCategory: null, customerId: customer.Id,
             // Carry the lead's owner onto the opportunity and the account. Without this the deal is

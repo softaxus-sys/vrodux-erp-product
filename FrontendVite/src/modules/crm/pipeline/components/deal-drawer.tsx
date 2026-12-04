@@ -32,6 +32,7 @@ const probabilityColor = (p: number) =>
   p >= 70 ? "text-success" : p >= 40 ? "text-warning" : "text-destructive";
 
 import { DocumentsPanel } from "@/modules/crm/shared/components/documents-panel";
+import { SourceLeadsPanel } from "@/modules/crm/leads/components/source-leads-panel";
 
 type Tab = "overview" | "activities" | "contact" | "documents";
 
@@ -191,6 +192,8 @@ export function DealDrawer({ deal, open, onClose, onEdit }: Props) {
                       ))}
                     </div>
                   </div>
+
+                  <SourceLeadsPanel from="deals" id={deal.id} />
 
                   {/* Tags */}
                   {deal.tags.length > 0 && (

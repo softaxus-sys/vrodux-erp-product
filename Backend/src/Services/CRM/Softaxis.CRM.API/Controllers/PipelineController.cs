@@ -5,6 +5,7 @@ using Softaxis.CRM.API.Authorization;
 using Softaxis.CRM.API.Controllers.Common;
 using Softaxis.CRM.Application.Deals.Commands;
 using Softaxis.CRM.Application.Deals.Queries;
+using Softaxis.CRM.Application.Leads.Queries;
 
 namespace Softaxis.CRM.API.Controllers;
 
@@ -46,6 +47,15 @@ public sealed class PipelineController(ISender sender) : CrmControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var result = await sender.Send(new GetDealByIdQuery(id), ct);
+        return OkOrError(result);
+    }
+
+    // The lead this opportunity was converted from, with everything captured on it.
+    [HttpGet("{id:guid}/source-leads")]
+    [RequireAnyPermission("crm.pipeline.view", "crm.pipeline-team.view", "crm.pipeline-assigned.view")]
+    public async Task<IActionResult> GetSourceLeads(Guid id, CancellationToken ct)
+    {
+        var result = await sender.Send(new GetSourceLeadsQuery(DealId: id), ct);
         return OkOrError(result);
     }
 

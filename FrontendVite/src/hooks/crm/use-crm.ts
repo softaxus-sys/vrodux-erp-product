@@ -124,6 +124,10 @@ function useCrmMutation<TArgs, TResult = unknown>(
 export function useLead(id: string | null) {
   return useQuery({ queryKey: [QK, "lead", id], queryFn: () => crmApi.getLead(id!), enabled: !!id });
 }
+export function useSourceLeads(from: "deals" | "customers", id: string | null) {
+  // Keyed under "lead" so editing or reassigning a lead refreshes it too.
+  return useQuery({ queryKey: [QK, "lead", "source", from, id], queryFn: () => crmApi.getSourceLeads(from, id!), enabled: !!id });
+}
 export function useCreateLead()  { return useCrmMutation((d: CreateLeadRequest) => crmApi.createLead(d), { msg: "Lead created." }); }
 export function useUpdateLead()  { return useCrmMutation(({ id, data }: { id: string; data: UpdateLeadRequest }) => crmApi.updateLead(id, data), { msg: "Lead updated." }); }
 export function useSetLeadStatus() { return useCrmMutation(({ id, status }: { id: string; status: string }) => crmApi.setLeadStatus(id, status), { msg: "Lead status updated." }); }

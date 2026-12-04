@@ -133,6 +133,12 @@
     "medium": "Medium",
     "low": "Low"
   },
+  "sourceLead": {
+    "title": "Original lead",
+    "error": "Could not load the original lead",
+    "showHistory": "Show history and documents",
+    "hideHistory": "Hide history and documents"
+  },
   "drawer": {
     "priorityLabel": "{{priority}} Priority",
     "reassign": "Reassign",

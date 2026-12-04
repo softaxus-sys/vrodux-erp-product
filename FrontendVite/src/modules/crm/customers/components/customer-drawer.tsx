@@ -21,6 +21,7 @@ import { useCustomerVisaCases } from "@/hooks/visa/use-visa";
 import { CASE_STATUS_META } from "@/lib/visa/visa.api";
 
 import { DocumentsPanel } from "@/modules/crm/shared/components/documents-panel";
+import { SourceLeadsPanel } from "@/modules/crm/leads/components/source-leads-panel";
 import { CrmQuotationsPanel, useCanViewQuotations } from "@/modules/crm/quotations/components/crm-quotations-panel";
 
 type Tab = "overview" | "contacts" | "deals" | "activity" | "documents" | "quotations";
@@ -182,6 +183,8 @@ export function CustomerDrawer({ customer, open, onClose, onEdit }: Props) {
                       ))}
                     </div>
                   </div>
+
+                  <SourceLeadsPanel from="customers" id={customer.id} />
 
                   {/* NPS */}
                   {customer.npsScore !== undefined && (

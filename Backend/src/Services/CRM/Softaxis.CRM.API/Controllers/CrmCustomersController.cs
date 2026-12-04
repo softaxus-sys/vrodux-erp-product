@@ -6,6 +6,7 @@ using Softaxis.CRM.API.Controllers.Common;
 using Softaxis.CRM.Application.Activities.Queries;
 using Softaxis.CRM.Application.Customers.Commands;
 using Softaxis.CRM.Application.Customers.Queries;
+using Softaxis.CRM.Application.Leads.Queries;
 
 namespace Softaxis.CRM.API.Controllers;
 
@@ -39,6 +40,15 @@ public sealed class CrmCustomersController(ISender sender) : CrmControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var result = await sender.Send(new GetCrmCustomerByIdQuery(id), ct);
+        return OkOrError(result);
+    }
+
+    // The lead(s) this account was converted from, with everything captured on them.
+    [HttpGet("{id:guid}/source-leads")]
+    [RequireAnyPermission("crm.customers.view", "crm.customers-team.view", "crm.customers-assigned.view")]
+    public async Task<IActionResult> GetSourceLeads(Guid id, CancellationToken ct)
+    {
+        var result = await sender.Send(new GetSourceLeadsQuery(CustomerId: id), ct);
         return OkOrError(result);
     }
 

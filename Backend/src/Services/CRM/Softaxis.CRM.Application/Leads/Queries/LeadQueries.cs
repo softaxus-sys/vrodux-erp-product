@@ -8,6 +8,13 @@ public sealed record GetLeadsQuery : IQuery<IReadOnlyList<LeadDto>>;
 
 public sealed record GetLeadByIdQuery(Guid Id) : IQuery<LeadDto>;
 
+/// <summary>
+/// The lead(s) an opportunity or an account was converted from, in full. Conversion copies only a
+/// handful of fields onto the new records, so the enquiry itself (requirements, attribution, form
+/// responses, notes) is read from the lead. Exactly one of the two ids is set.
+/// </summary>
+public sealed record GetSourceLeadsQuery(Guid? DealId = null, Guid? CustomerId = null) : IQuery<IReadOnlyList<LeadDto>>;
+
 public sealed record GetLeadsSummaryQuery : IQuery<LeadsSummaryDto>;
 
 public sealed record GetLeadAssignmentsQuery(Guid LeadId) : IQuery<IReadOnlyList<LeadAssignmentDto>>;
