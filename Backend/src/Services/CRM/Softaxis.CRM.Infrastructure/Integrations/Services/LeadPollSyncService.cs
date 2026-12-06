@@ -143,6 +143,8 @@ public sealed class LeadPollSyncService(
             var wasFailing      = integration.Status == IntegrationStatus.Error;
             var failuresBefore  = integration.RetryCount;
             var lastSuccessAt   = integration.LastSuccessAt;
+            // A network blip shorter than three polls was never announced, so its recovery isn't either.
+            var failureWasAnnounced = wasFailing && (failuresBefore >= 3 || !LooksLikeNetworkBlip(integration.LastError));
 
             IntegrationSyncLog? log = null;
             try
@@ -163,7 +165,7 @@ public sealed class LeadPollSyncService(
                     log.Complete(0, 0, 0, 0, "Nothing new since the last poll.");
                     integration.RecordSyncSuccess();
                     await db.SaveChangesAsync(ct);
-                    await AnnounceRecoveryAsync(alerts, integration, tenantId.Value, wasFailing, lastSuccessAt, ct);
+                    await AnnounceRecoveryAsync(alerts, integration, tenantId.Value, failureWasAnnounced, lastSuccessAt, ct);
                     continue;
                 }
 
@@ -194,7 +196,7 @@ public sealed class LeadPollSyncService(
                 log.Complete(leads.Count, created, duplicates, failed);
                 integration.RecordSyncSuccess();
                 await db.SaveChangesAsync(ct);
-                await AnnounceRecoveryAsync(alerts, integration, tenantId.Value, wasFailing, lastSuccessAt, ct);
+                await AnnounceRecoveryAsync(alerts, integration, tenantId.Value, failureWasAnnounced, lastSuccessAt, ct);
 
                 // Only worth a log line when the poll actually caught something the webhook missed.
                 if (created > 0)
@@ -211,7 +213,8 @@ public sealed class LeadPollSyncService(
                 logger.LogError(ex, "LeadPollSyncService: {Provider} poll failed for tenant {Tenant}.",
                     integration.ProviderKey, tenantId);
 
-                if (ShouldAnnounceFailure(wasFailing, failuresBefore, integration.RetryCount))
+                if (ShouldAnnounceFailure(wasFailing, failuresBefore, integration.RetryCount,
+                        Softaxis.BuildingBlocks.Infrastructure.Net.TransientNetworkRetryHandler.IsConnectionFailure(ex)))
                     await alerts.AlertFailureAsync(integration, tenantId.Value, ex.Message, ex, ct);
             }
         }
@@ -230,13 +233,30 @@ public sealed class LeadPollSyncService(
     /// outage that lasts a week would otherwise send a mail per cycle, and an alert channel that
     /// repeats itself is one people learn to filter — precisely when it next matters.</para>
     /// </remarks>
-    private static bool ShouldAnnounceFailure(bool wasFailing, int failuresBefore, int failuresNow) =>
-        !wasFailing || failuresBefore < 3 && failuresNow >= 3;
+    /// <para>A network failure on our side (DNS lookup, connection refused) is announced only once
+    /// it has lasted three polls: those clear by themselves within minutes, hit every tenant and
+    /// provider at once, and announcing the first one produced a "not receiving leads" /
+    /// "receiving again" pair for every blip.</para>
+    private static bool ShouldAnnounceFailure(bool wasFailing, int failuresBefore, int failuresNow,
+        bool networkBlip = false) =>
+        networkBlip
+            ? failuresBefore < 3 && failuresNow >= 3
+            : !wasFailing || failuresBefore < 3 && failuresNow >= 3;
 
     /// <summary>
     /// The all-clear, sent only to someone who was told it broke. A "recovered" mail for an outage
     /// nobody heard about reads as noise, or worse, as news that something had been wrong.
     /// </summary>
+    /// <summary>Recognises a stored connection-failure message (DNS / refused / unreachable).</summary>
+    private static bool LooksLikeNetworkBlip(string? error) =>
+        error is not null && (error.Contains("Resource temporarily unavailable", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("Name or service not known", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("No such host", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("Connection refused", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("Connection reset", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("Network is unreachable", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("could not be reached", StringComparison.OrdinalIgnoreCase));
+
     private async Task AnnounceRecoveryAsync(
         IIntegrationHealthAlerter alerts, Integration integration, Guid tenantId,
         bool wasFailing, DateTime? lastSuccessAt, CancellationToken ct)

@@ -1,3 +1,4 @@
+using Softaxis.BuildingBlocks.Infrastructure.Net;
 using Softaxis.BuildingBlocks.Infrastructure.Persistence;
 using FluentValidation;
 using MediatR;
@@ -102,7 +103,7 @@ public static class InfrastructureExtensions
             inbound | ProviderCapabilities.ApiKey)));
         // ── Meta (Facebook / Instagram Lead Ads) — OAuth + webhook + poll ─────
         services.Configure<MetaOptions>(configuration.GetSection(MetaOptions.Section));
-        services.AddHttpClient("meta");
+        services.AddHttpClient("meta").AddHttpMessageHandler(() => new TransientNetworkRetryHandler());
         services.AddSingleton<MetaGraphClient>();
         services.AddSingleton<MetaConversionsClient>();
         services.AddSingleton<ILeadProvider, MetaLeadProvider>();
@@ -123,7 +124,7 @@ public static class InfrastructureExtensions
             c.DefaultRequestHeaders.UserAgent.ParseAdd("VroduxERP/1.0 (+https://vrodux.com)");
             c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
             c.Timeout = TimeSpan.FromSeconds(60);
-        });
+        }).AddHttpMessageHandler(() => new TransientNetworkRetryHandler());
         services.AddSingleton<PropertyFinderApiClient>();
         // Per-tenant credentials: scoped, because it reads the caller's own integration row.
         services.AddScoped<PropertyFinderCredentialStore>();
@@ -149,7 +150,7 @@ public static class InfrastructureExtensions
             // Shorter than the pull client: this sits on the intake path, where a slow lookup
             // delays the enquiry itself.
             c.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).AddHttpMessageHandler(() => new TransientNetworkRetryHandler());
         services.AddScoped<IPortalListingDirectory, BayutListingAgentDirectory>();
 
         services.AddHttpClient(BayutPullApiClient.HttpClientName, c =>
@@ -157,7 +158,7 @@ public static class InfrastructureExtensions
             c.DefaultRequestHeaders.UserAgent.ParseAdd("VroduxERP/1.0 (+https://vrodux.com)");
             c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
             c.Timeout = TimeSpan.FromSeconds(60);
-        });
+        }).AddHttpMessageHandler(() => new TransientNetworkRetryHandler());
         services.AddSingleton<BayutPullApiClient>();
         services.AddSingleton<ILeadProvider, BayutLeadProvider>();
         services.AddSingleton<ILeadProvider, DubizzleLeadProvider>();

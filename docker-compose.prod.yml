@@ -126,6 +126,13 @@ services:
     image: ghcr.io/${GITHUB_REPOSITORY:-vrodux/erp}/vrodux-api:${IMAGE_TAG:-latest}
     container_name: vrodux-api
     hostname: vrodux-api
+    # External lookups (Property Finder, Meta, Bayut) failed with "Resource temporarily
+    # unavailable" = DNS timeouts from the host resolver. Docker's embedded DNS still resolves
+    # container names; these are only its upstream servers for outside names.
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+      - 9.9.9.9
     environment:
       ASPNETCORE_ENVIRONMENT: "Docker"
       ASPNETCORE_URLS: "http://+:8080"
