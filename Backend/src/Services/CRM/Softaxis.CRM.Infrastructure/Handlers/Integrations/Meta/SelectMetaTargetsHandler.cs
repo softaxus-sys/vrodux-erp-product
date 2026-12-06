@@ -54,7 +54,10 @@ internal sealed class SelectMetaTargetsHandler(CrmDbContext db, MetaGraphClient 
 
         foreach (var res in newForms) integration.Resources.Add(res);
 
-        if (subscribed == 0)
+        // Selecting nothing is a legitimate request: it switches every page off, which is how a workspace
+        // stops receiving a page's leads (e.g. connected by mistake). Only a non-empty selection that
+        // cannot subscribe is an error.
+        if (subscribed == 0 && selectedPageIds.Count > 0)
             return Result.Failure(Error.Custom("Integration.Conflict",
                 "Could not subscribe any selected page to webhooks — check the page permissions."));
 

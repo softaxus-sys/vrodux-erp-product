@@ -520,6 +520,10 @@
       "noForms": "No lead forms on this page.",
       "reauthorize": "Re-authorize with Facebook",
       "connectSelected": "Connect selected",
+      "willDisconnect": "Will be disconnected",
+      "loadFailed": "Could not load this page's forms. Saving will disconnect it — use Re-authorize with Facebook, then try again.",
+      "clearPage": "Untick all — stop receiving this page's leads",
+      "scopeNote": "Only the forms ticked here send leads to this workspace. Untick a form to stop it; untick every form of a page to disconnect the page.",
       "selectAtLeastOne": "Select at least one form."
     },
     "portal": {

@@ -93,6 +93,15 @@ public sealed class MetaLeadProvider(
                 var leadgenId = Str(v, "leadgen_id");
                 if (string.IsNullOrEmpty(leadgenId)) continue;
 
+                // One webhook body can carry several pages/forms, and the same body is stored for each
+                // connection that matched any of them — so each connection keeps only its own.
+                if (!MetaRouting.Accepts(integration, pageId, Str(v, "form_id")))
+                {
+                    logger.LogInformation("Meta: skipping lead for page {Page} form {Form} — not selected on integration {Integration}.",
+                        pageId, Str(v, "form_id"), integration.Id);
+                    continue;
+                }
+
                 var pageToken = ResolvePageToken(integration, pageId);
                 if (pageToken is null)
                 {

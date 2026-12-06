@@ -317,6 +317,8 @@ public static class InfrastructureExtensions
                 case CanonicalLeadFields.Message:      message   ??= v; break;
             }
         }
+        // Nothing was named like a budget — read the answers themselves ("Under 1M AED").
+        budget ??= LeadBudgetFinder.Find(cf.Select(kv => new KeyValuePair<string, string?>(kv.Key, kv.Value)));
         lead.RecoverRequirements(whatsapp, interest, budget, message, timeframe);
     }
 

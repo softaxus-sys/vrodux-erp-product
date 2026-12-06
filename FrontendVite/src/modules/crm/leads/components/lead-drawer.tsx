@@ -269,7 +269,11 @@ export function LeadDrawer({ lead: listLead, open, onClose, onEdit }: Props) {
                     <div className="bg-muted/30 rounded-xl p-3 text-center">
                       <DollarSign className="h-4 w-4 text-muted-foreground mx-auto mb-1" />
                       <p className="text-[10px] text-muted-foreground">{t("drawer.estValue")}</p>
-                      <p className="font-bold text-sm">{formatCurrency(lead.estimatedValue, currency)}</p>
+                      {/* No figure is not "0.00": value is only derived from a budget the system can read with
+                          confidence, so show what the lead actually wrote, or a dash. */}
+                      <p className="font-bold text-sm">
+                        {lead.estimatedValue > 0 ? formatCurrency(lead.estimatedValue, currency) : (lead.budget?.trim() || "—")}
+                      </p>
                     </div>
                     <div className="bg-muted/30 rounded-xl p-3 text-center">
                       <Globe className="h-4 w-4 text-muted-foreground mx-auto mb-1" />

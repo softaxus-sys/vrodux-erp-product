@@ -6,6 +6,7 @@ using Softaxis.BuildingBlocks.Infrastructure.Persistence;
 using Softaxis.CRM.Application.Integrations.Commands;
 using Softaxis.CRM.Application.LeadIntake.Abstractions;
 using Softaxis.CRM.Domain.Entities.Integrations;
+using Softaxis.CRM.Infrastructure.Integrations.Providers.Meta;
 using Softaxis.CRM.Infrastructure.Persistence;
 
 namespace Softaxis.CRM.Infrastructure.Handlers.Integrations.Meta;
@@ -28,8 +29,8 @@ internal sealed class IngestMetaWebhookHandler(CrmDbContext db, ILeadProviderReg
         if (!provider.VerifySignature(cmd.RawBody, cmd.Headers, decryptedSecret: null))
             return Result.Failure<WebhookAck>(Error.Custom("Webhook.Unauthorized", "Invalid signature."));
 
-        var pageIds = ExtractPageIds(cmd.RawBody);
-        if (pageIds.Count == 0)
+        var targets = ExtractTargets(cmd.RawBody);
+        if (targets.Count == 0)
             return Result.Success(new WebhookAck(true, null, "No leadgen entries."));
 
         // All Meta integrations across tenants (anonymous ⇒ tenant filter bypassed).
@@ -40,7 +41,10 @@ internal sealed class IngestMetaWebhookHandler(CrmDbContext db, ILeadProviderReg
         var queued = 0;
         foreach (var integration in integrations)
         {
-            var matches = integration.Resources.Any(r => r.ResourceType == "page" && pageIds.Contains(r.ExternalId));
+            // Only a connection that ticked this page AND this form receives it. Matching on the page
+            // alone delivered every lead of a shared Facebook account to every workspace that had
+            // authorised that account, including ones that never selected the page.
+            var matches = targets.Any(t => MetaRouting.Accepts(integration, t.PageId, t.FormId));
             if (!matches) continue;
 
             var tenantId = (Guid?)db.Entry(integration).Property(TenantIsolation.Column).CurrentValue;
@@ -56,21 +60,29 @@ internal sealed class IngestMetaWebhookHandler(CrmDbContext db, ILeadProviderReg
         return Result.Success(new WebhookAck(true, null, $"Queued for {queued} integration(s)."));
     }
 
-    private static HashSet<string> ExtractPageIds(string body)
+    private static List<(string PageId, string? FormId)> ExtractTargets(string body)
     {
-        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new List<(string PageId, string? FormId)>();
         try
         {
             var root = JsonDocument.Parse(body).RootElement;
             if (!root.TryGetProperty("entry", out var entries) || entries.ValueKind != JsonValueKind.Array) return ids;
             foreach (var entry in entries.EnumerateArray())
             {
-                if (entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
-                    ids.Add(id.GetString()!);
+                var entryId = entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String ? id.GetString() : null;
                 if (entry.TryGetProperty("changes", out var changes) && changes.ValueKind == JsonValueKind.Array)
                     foreach (var ch in changes.EnumerateArray())
-                        if (ch.TryGetProperty("value", out var v) && v.TryGetProperty("page_id", out var pid))
-                            ids.Add(pid.ValueKind == JsonValueKind.String ? pid.GetString()! : pid.GetRawText());
+                    {
+                        if (!ch.TryGetProperty("value", out var v)) continue;
+                        var page = v.TryGetProperty("page_id", out var pid)
+                            ? (pid.ValueKind == JsonValueKind.String ? pid.GetString() : pid.GetRawText())
+                            : entryId;
+                        if (string.IsNullOrWhiteSpace(page)) continue;
+                        string? form = null;
+                        if (v.TryGetProperty("form_id", out var fid))
+                            form = fid.ValueKind == JsonValueKind.String ? fid.GetString() : fid.GetRawText();
+                        ids.Add((page, form));
+                    }
             }
         }
         catch { /* malformed payload → no matches */ }

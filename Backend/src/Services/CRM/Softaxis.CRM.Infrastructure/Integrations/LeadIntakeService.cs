@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Softaxis.BuildingBlocks.Application.AiEvents;
 using Softaxis.BuildingBlocks.Infrastructure.Persistence;
+using Softaxis.CRM.Application.LeadIntake;
 using Softaxis.CRM.Application.LeadIntake.Abstractions;
 using Softaxis.CRM.Application.LeadIntake.Dtos;
 using Softaxis.CRM.Application.LeadIntake.Notifications;
@@ -139,7 +140,10 @@ public sealed class LeadIntakeService(
             notes:          Clip(lead.Notes, 2000));
 
         // Requirements captured from the lead-gen form (or promoted via field mappings).
-        newLead.SetRequirements(Clip(lead.WhatsApp, 50), Clip(lead.InterestedIn, 500), Clip(lead.Budget, 100),
+        // A client whose form never mapped its budget question (or words it in a way the name classifier
+        // cannot know) still gets the budget read from the answers themselves.
+        var budgetText = !string.IsNullOrWhiteSpace(lead.Budget) ? lead.Budget : LeadBudgetFinder.Find(lead.RawFields);
+        newLead.SetRequirements(Clip(lead.WhatsApp, 50), Clip(lead.InterestedIn, 500), Clip(budgetText, 100),
             Clip(lead.Message, 4000), Clip(lead.Timeframe, 100));
         newLead.SetPortalContactLink(Clip(lead.ContactLink, 1000));
 

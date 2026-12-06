@@ -9431,3 +9431,28 @@ portal listing, form responses and notes were visible only on the lead.
 - `ConvertLeadHandler`: a lead with no company now names the account after the person (then email / phone)
   instead of creating a blank-named account. Already-blank accounts are not repaired.
 - **Build:** CRM.API 0 errors, `tsc` 0, `vite build` ok, 26 CRM tests pass. **Not runtime-tested.** No migration.
+
+### Module 102b — CRM: budget is found even when the form is unmapped; "Under 1M AED" is read
+- `LeadBudgetFinder` (Application/LeadIntake): when no budget field was mapped or named like one, scans every raw form answer
+  and takes one the parser can read AND that carries a money cue (in the field name or the value). Skips contact details, ids,
+  dates, links, long digit runs and anything the classifier knows is another field. Runs in `LeadIntakeService` (all sources)
+  and in the startup repair (`RecoverFromCustomFields`, which only fills a budget that is empty).
+- `BudgetParser`: more units (mil, mln, millions), `HasMoneyCue`. A limit ("under", "up to", "below", "1M+") is valued at the
+  stated figure, a range at its midpoint. A bare small number is still never guessed.
+- `LeadFieldClassifier`: more budget wording (how much, afford, willing to pay/spend, max price, investment amount).
+  Plain "price" is deliberately not added: portal listing price would be read as the buyer's budget.
+- Drawer Est. Value tile shows the budget text (or a dash) instead of "AED 0.00" when there is no figure.
+- Tests: `Softaxis.CRM.Tests/BudgetTests.cs` (24). Not run against real form data; not committed.
+
+### Module 102c — CRM: Meta leads reached every workspace that had authorised the same Facebook account
+- **Cause:** connecting Meta records EVERY page the login administers (switched off). `IngestMetaWebhookHandler` matched a
+  webhook on the page row alone, ignoring `Enabled` and the form selection, so each workspace holding the same account
+  received every page's leads. Separately, the page/form picker opened with every box unticked (it never read `enabled`), and
+  refused to save an empty selection, so nothing could be unticked.
+- **Fix:** `MetaRouting.Accepts(integration, pageId, formId)` — a lead is delivered only to a connection with that page enabled
+  AND that form ticked (an enabled page with no ticked form wants nothing). Used by the webhook fan-out and again in
+  `MetaLeadProvider.NormalizeAsync` (one stored body can name several pages). `SelectMetaTargetsHandler` accepts an empty
+  selection (switches every page off). The picker preselects what is connected, loads connected pages up front, shows
+  "Will be disconnected", and has an "Untick all" link.
+- **Behaviour change:** a page that was enabled with NO ticked form used to receive everything; it now receives nothing.
+- Leads already delivered to the wrong workspace are not moved or removed. Tests: `MetaRoutingTests` (5). Not run against Meta.

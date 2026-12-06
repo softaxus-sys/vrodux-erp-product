@@ -1601,6 +1601,33 @@ function MetaSelectModal({ integrationId, onClose }: { integrationId: string; on
   const [expanded, setExpanded] = React.useState<string | null>(null);
   const [forms, setForms] = React.useState<Record<string, MetaForm[]>>({});
   const [picked, setPicked] = React.useState<Record<string, Set<string>>>({});
+  // Pages that are already connected have their forms loaded up front so the boxes show what is
+  // really selected. Without this every box opened unticked, so nothing already chosen could be
+  // seen or unticked — and saving would silently have dropped it.
+  const [loadingPages, setLoadingPages] = React.useState<Set<string>>(new Set());
+  const [failedPages, setFailedPages] = React.useState<Set<string>>(new Set());
+
+  React.useEffect(() => {
+    const connected = pages.filter(p => p.enabled && !forms[p.pageId]);
+    if (connected.length === 0) return;
+    let cancelled = false;
+    setLoadingPages(prev => new Set([...prev, ...connected.map(p => p.pageId)]));
+    connected.forEach(async (page) => {
+      try {
+        const list = await integrationsApi.meta.forms(integrationId, page.pageId);
+        if (cancelled) return;
+        setForms(prev => ({ ...prev, [page.pageId]: list }));
+        setPicked(prev => prev[page.pageId] ? prev
+          : { ...prev, [page.pageId]: new Set(list.filter(f => f.enabled).map(f => f.formId)) });
+      } catch {
+        if (!cancelled) setFailedPages(prev => new Set(prev).add(page.pageId));
+      } finally {
+        if (!cancelled) setLoadingPages(prev => { const n = new Set(prev); n.delete(page.pageId); return n; });
+      }
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, integrationId]);
 
   async function reauthorize() {
     try {
@@ -1615,8 +1642,14 @@ function MetaSelectModal({ integrationId, onClose }: { integrationId: string; on
       try {
         const list = await integrationsApi.meta.forms(integrationId, pageId);
         setForms((p) => ({ ...p, [pageId]: list }));
+        // Start from what is already connected rather than from nothing.
+        setPicked((p) => p[pageId] ? p : { ...p, [pageId]: new Set(list.filter(f => f.enabled).map(f => f.formId)) });
       } catch (e) { toast.error((e as Error).message); }
     }
+  }
+
+  function clearPage(pageId: string) {
+    setPicked((p) => ({ ...p, [pageId]: new Set() }));
   }
 
   function toggleForm(pageId: string, formId: string) {
@@ -1634,7 +1667,8 @@ function MetaSelectModal({ integrationId, onClose }: { integrationId: string; on
         pageId,
         forms: (forms[pageId] ?? []).filter((f) => set.has(f.formId)).map((f) => ({ formId: f.formId, name: f.name })),
       }));
-    if (!selections.length) { toast.error(t("integrations.meta.selectAtLeastOne")); return; }
+    // An empty selection is allowed: it switches every page off, which is how a workspace stops
+    // receiving leads from a page that was connected by mistake.
     try { await select.mutateAsync({ id: integrationId, pages: selections }); onClose(); } catch { /* toasted */ }
   }
 
@@ -1651,6 +1685,9 @@ function MetaSelectModal({ integrationId, onClose }: { integrationId: string; on
           <div>
             <h2 className="font-semibold">{t("integrations.meta.title")}</h2>
             <p className="text-xs text-muted-foreground mt-0.5">{t("integrations.meta.subtitle")}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {t("integrations.meta.scopeNote", { defaultValue: "Only the forms ticked here send leads to this workspace. Untick a form to stop it; untick every form of a page to disconnect the page." })}
+            </p>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
         </div>
@@ -1662,23 +1699,40 @@ function MetaSelectModal({ integrationId, onClose }: { integrationId: string; on
               <div key={page.pageId} className="border border-border rounded-lg">
                 <button className="w-full flex items-center justify-between p-3 text-sm font-medium" onClick={() => toggleExpand(page.pageId)}>
                   <span>{page.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {(picked[page.pageId]?.size ?? 0) > 0
-                      ? t("integrations.meta.selectedCount", { n: picked[page.pageId].size })
-                      : t("integrations.meta.selectForms")}
+                  <span className={cn("text-xs", (picked[page.pageId]?.size ?? 0) > 0 ? "text-success font-semibold" : "text-muted-foreground")}>
+                    {loadingPages.has(page.pageId)
+                      ? "…"
+                      : (picked[page.pageId]?.size ?? 0) > 0
+                        ? t("integrations.meta.selectedCount", { n: picked[page.pageId].size })
+                        : page.enabled
+                          ? t("integrations.meta.willDisconnect", { defaultValue: "Will be disconnected" })
+                          : t("integrations.meta.selectForms")}
                   </span>
                 </button>
+                {failedPages.has(page.pageId) && (
+                  <p className="px-3 pb-2 text-[11px] text-destructive">
+                    {t("integrations.meta.loadFailed", { defaultValue: "Could not load this page's forms. Saving will disconnect it — use Re-authorize with Facebook, then try again." })}
+                  </p>
+                )}
                 {expanded === page.pageId && (
                   <div className="px-3 pb-3 space-y-1.5 border-t border-border pt-2">
                     {!forms[page.pageId] ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                       : forms[page.pageId].length === 0 ? <p className="text-xs text-muted-foreground">{t("integrations.meta.noForms")}</p>
-                      : forms[page.pageId].map((f) => (
-                        <label key={f.formId} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <input type="checkbox" checked={picked[page.pageId]?.has(f.formId) ?? false}
-                            onChange={() => toggleForm(page.pageId, f.formId)} />
-                          {f.name || f.formId}
-                        </label>
-                      ))}
+                      : (<>
+                        {forms[page.pageId].map((f) => (
+                          <label key={f.formId} className="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="checkbox" checked={picked[page.pageId]?.has(f.formId) ?? false}
+                              onChange={() => toggleForm(page.pageId, f.formId)} />
+                            {f.name || f.formId}
+                          </label>
+                        ))}
+                        {(picked[page.pageId]?.size ?? 0) > 0 && (
+                          <button type="button" onClick={() => clearPage(page.pageId)}
+                            className="text-xs font-semibold text-destructive hover:underline pt-1">
+                            {t("integrations.meta.clearPage", { defaultValue: "Untick all — stop receiving this page's leads" })}
+                          </button>
+                        )}
+                      </>)}
                   </div>
                 )}
               </div>
@@ -1692,7 +1746,7 @@ function MetaSelectModal({ integrationId, onClose }: { integrationId: string; on
           </Button>
           <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={onClose}>{tc("action.cancel")}</Button>
-          <Button size="sm" disabled={select.isPending} onClick={save}>
+          <Button size="sm" disabled={select.isPending || loadingPages.size > 0} onClick={save}>
             {select.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("integrations.meta.connectSelected")}
           </Button>
           </div>

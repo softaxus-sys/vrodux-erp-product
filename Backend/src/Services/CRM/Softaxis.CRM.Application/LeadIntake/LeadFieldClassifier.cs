@@ -25,7 +25,10 @@ public static class LeadFieldClassifier
         if (n.Contains("lastname") || n.Contains("surname") || n == "lname")          return CanonicalLeadFields.LastName;
         if (n.Contains("fullname") || n == "name" || n == "leadname" || n == "contactname") return CanonicalLeadFields.FullName;
         if (n.Contains("phone") || n.Contains("mobile") || n.Contains("contactnumber") || n.Contains("cellnumber")) return CanonicalLeadFields.Phone;
-        if (n.Contains("budget") || n.Contains("pricerange") || n.Contains("yourprice")) return CanonicalLeadFields.Budget;
+        if (n.Contains("budget") || n.Contains("pricerange") || n.Contains("yourprice")
+            || n.Contains("howmuch") || n.Contains("willingtopay") || n.Contains("willingtospend")
+            || n.Contains("afford") || n.Contains("investmentamount") || n.Contains("yourinvestment")
+            || n.Contains("maxprice") || n.Contains("maximumprice"))                   return CanonicalLeadFields.Budget;
         // "when … buy/invest/purchase/plan/move" → timeframe.
         if (n.Contains("when") && (n.Contains("buy") || n.Contains("invest") || n.Contains("purchas") || n.Contains("plan") || n.Contains("move")))
                                                                                       return CanonicalLeadFields.Timeframe;
