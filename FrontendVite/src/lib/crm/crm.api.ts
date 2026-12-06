@@ -654,6 +654,37 @@ export interface CrmDashboardDto {
   winRate: number; totalLeads: number; totalDeals: number; openTasks: number; overdueTasks: number;
 }
 
+export interface CrmOverviewKpis {
+  newLeads: number; prevNewLeads: number; converted: number; prevConverted: number;
+  conversionRate: number; prevConversionRate: number;
+  wonDeals: number; prevWonDeals: number; wonValue: number; prevWonValue: number; lostDeals: number;
+  winRate: number; prevWinRate: number;
+  openPipelineValue: number; weightedForecast: number; commitValue: number; openDeals: number;
+  openLeads: number; hotLeads: number; needFirstContact: number;
+  openTasks: number; overdueTasks: number; dueToday: number;
+}
+export interface CrmOverviewLead {
+  id: string; name: string; company: string; score: number; status: string; source: string;
+  assignedTo: string; createdAt: string; purchaseTimeframe?: string | null; phone?: string | null;
+}
+export interface CrmOverviewTask {
+  id: string; type: string; subject: string; dueDate?: string | null; dueTime?: string | null;
+  relatedToType: string; relatedToId: string; relatedToName?: string | null; assignedTo: string; overdue: boolean;
+}
+export interface CrmOverviewDto {
+  period: { from: string; to: string; days: number; prevFrom: string; prevTo: string; bucketUnit: "day" | "week" };
+  kpis: CrmOverviewKpis;
+  trend: { date: string; newLeads: number; converted: number; wonDeals: number }[];
+  funnel: { stage: string; count: number }[];
+  sources: { source: string; leads: number; converted: number }[];
+  openPipeline: { stage: string; count: number; value: number }[];
+  forecast: { category: string; count: number; value: number; weighted: number }[];
+  reps: { userId?: string | null; name: string; newLeads: number; converted: number; wonDeals: number; wonValue: number; openPipeline: number; overdueTasks: number }[];
+  hotLeads: CrmOverviewLead[];
+  needFirstContact: CrmOverviewLead[];
+  tasks: CrmOverviewTask[];
+}
+
 export interface BulkFileResult {
   filed: number;
   skipped: number;
@@ -780,6 +811,9 @@ export const crmApi = {
 
   // Dashboard
   getDashboard: (): Promise<CrmDashboardDto> => rawApiClient.get(`${BASE}/dashboard`),
+  /** The redesigned dashboard. Dates are the viewer's calendar days; the offset puts "today" on their clock. */
+  getOverview: (from: string, to: string, utcOffsetMinutes: number): Promise<CrmOverviewDto> =>
+    rawApiClient.get(`${BASE}/dashboard/overview?from=${from}&to=${to}&utcOffsetMinutes=${utcOffsetMinutes}`),
 
   // Contacts
   getContacts:      (customerId: string): Promise<ContactDto[]> => rawApiClient.get(`${BASE}/contacts?customerId=${customerId}`),

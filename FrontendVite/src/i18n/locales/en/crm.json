@@ -126,7 +126,8 @@
     "unfiled": "{{count}} lead(s) un-filed.",
     "filingSkipped": "{{count}} skipped — you don’t have permission to change them.",
     "filingHint": "A team lead only sees leads filed to a team they lead. Unfiled leads stay visible to their owner and to admins.",
-    "openStatuses": "Open leads"
+    "openStatuses": "Open leads",
+    "refresh": "Refresh"
   },
   "priority": {
     "high": "High",
@@ -331,9 +332,15 @@
       "probability": "Probability",
       "overdue": "{{days}}d overdue",
       "dueToday": "Due today",
-      "daysLeft": "{{days}}d left"
+      "daysLeft": "{{days}}d left",
+      "moveTo": "Move to {{stage}}",
+      "moveMenu": "Move to a stage"
     },
-    "boardCapped": "Showing the {{shown}} highest-value opportunities of {{total}}. Narrow with search or a stage filter, or switch to the list view to page through all of them."
+    "boardCapped": "Showing the {{shown}} highest-value opportunities of {{total}}. Narrow with search or a stage filter, or switch to the list view to page through all of them.",
+    "boardNav": {
+      "scrollLeft": "Scroll left",
+      "scrollRight": "Scroll right"
+    }
   },
   "tier": {
     "platinum": "Platinum",
@@ -405,7 +412,76 @@
     "noLeads": "No leads yet.",
     "loadFailed": "Couldn’t load the CRM dashboard.",
     "noData": "The server returned no data.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "v2": {
+      "noChange": "No change",
+      "newThisPeriod": "New this period",
+      "vsPrev": "vs previous",
+      "noLeadsPeriod": "No leads in this period.",
+      "newLeads": "New leads",
+      "converted": "Converted",
+      "weekOf": "Week of {{d}}",
+      "dealsWon": "Deals won",
+      "loadFailed": "Couldn't load the CRM dashboard.",
+      "retry": "Try again",
+      "daysCompared": "{{n}} days, compared with the {{n}} before",
+      "from": "From",
+      "to": "To",
+      "alertFirst": "{{n}} new leads waiting over a day for a first contact",
+      "kpi": {
+        "newLeads": "New leads",
+        "converted": "Converted",
+        "convRate": "{{p}}% of new leads",
+        "wonRevenue": "Won revenue",
+        "winRate": "Win rate",
+        "wonLost": "{{w}} won · {{l}} lost",
+        "openPipeline": "Open pipeline",
+        "weighted": "{{v}} weighted · {{n}} deals",
+        "hot": "Hot leads",
+        "ofOpen": "of {{n}} open leads"
+      },
+      "trendTitle": "Lead flow",
+      "perWeek": "Per week",
+      "perDay": "Per day",
+      "funnelTitle": "Where this period's leads are now",
+      "funnelSub": "Leads created in the period, by current status",
+      "sourcesTitle": "Lead sources",
+      "sourcesSub": "Volume and how many converted",
+      "pipelineTitle": "Open pipeline",
+      "pipelineSub": "Right now, by stage and by how sure we are",
+      "open": "Open",
+      "forecastTitle": "Forecast",
+      "teamTitle": "Team",
+      "teamSub": "Sorted by revenue won in the period",
+      "noTeam": "Nothing to show for this period.",
+      "team": {
+        "person": "Person",
+        "open": "Open",
+        "overdue": "Overdue"
+      },
+      "unassigned": "Unassigned",
+      "attentionTitle": "Needs attention",
+      "tab": {
+        "hot": "Hot",
+        "first": "First contact",
+        "tasks": "Tasks"
+      },
+      "noHot": "No hot leads right now.",
+      "noFirst": "Every new lead has been contacted.",
+      "noTasks": "No overdue or due-today tasks.",
+      "allTasks": "All tasks",
+      "allLeads": "All leads",
+      "daysOld": "{{n}}d",
+      "preset": {
+        "today": "Today",
+        "7d": "7 days",
+        "30d": "30 days",
+        "month": "This month",
+        "lastMonth": "Last month",
+        "90d": "90 days",
+        "year": "This year"
+      }
+    }
   },
   "funnel": {
     "new": "New",

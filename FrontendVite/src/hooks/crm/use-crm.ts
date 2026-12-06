@@ -246,6 +246,16 @@ export function useReopenActivity()   { return useCrmMutation((id: string) => cr
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
+export function useCrmOverview(from: string, to: string) {
+  const offset = -new Date().getTimezoneOffset();   // minutes EAST of UTC
+  return useQuery({
+    queryKey: [QK, "dashboard", "overview", from, to, offset],
+    queryFn: () => crmApi.getOverview(from, to, offset),
+    placeholderData: keepPreviousData,        // switching range keeps the old figures up instead of blanking
+    refetchInterval: 120_000,
+  });
+}
+
 export function useCrmDashboard() {
   return useQuery({ queryKey: [QK, "dashboard"], queryFn: crmApi.getDashboard });
 }

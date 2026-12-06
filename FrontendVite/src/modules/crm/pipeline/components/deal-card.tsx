@@ -1,23 +1,28 @@
 ﻿import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { Calendar, User, Building2, ChevronRight } from "lucide-react";
+import { Calendar, Building2, ArrowRight, MoreHorizontal } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DealPriorityBadge } from "./deal-status-badge";
 import { formatCurrency, getInitials, cn } from "@/lib/utils";
 import { useCurrency } from "@/hooks/use-currency";
-import { FORECAST_META, type DealDto as Deal } from "@/lib/crm/crm.api";
+import { FORECAST_META, PIPELINE_STAGES, type DealDto as Deal } from "@/lib/crm/crm.api";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface Props {
   deal: Deal;
   index: number;
   onClick: () => void;
+  /** Move to another stage. Present only for people who may edit the deal; without it the card has no move controls. */
+  onMove?: (stage: string) => void;
 }
 
 const probabilityColor = (p: number) =>
   p >= 70 ? "bg-success" : p >= 40 ? "bg-warning" : "bg-destructive";
 
-export function DealCard({ deal, index, onClick }: Props) {
+export function DealCard({ deal, index, onClick, onMove }: Props) {
   const { t } = useTranslation("crm");
   const currency = useCurrency();
   const daysUntilClose = Math.ceil(
@@ -27,6 +32,9 @@ export function DealCard({ deal, index, onClick }: Props) {
   const isOpen = deal.stage !== "won" && deal.stage !== "lost";
   const forecastCategory = deal.forecastCategory ?? "pipeline";
   const forecast = FORECAST_META[forecastCategory] ?? FORECAST_META.pipeline;
+  // The natural next step, so the common move is one tap: lead → qualified → proposal → negotiation → won.
+  const order = PIPELINE_STAGES.map(s => s.key as string);
+  const nextStage = isOpen ? order[order.indexOf(deal.stage) + 1] : undefined;
 
   return (
     <motion.div
@@ -51,7 +59,41 @@ export function DealCard({ deal, index, onClick }: Props) {
             <span className="truncate">{deal.company}</span>
           </div>
         </div>
-        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0 mt-0.5" />
+        {onMove && (
+          // Stops clicks reaching the card: a menu is portalled, but React still bubbles its events up
+          // the component tree, so without this every menu choice would also open the drawer.
+          <div className="flex items-center gap-0.5 shrink-0 -mt-1 -me-1" onClick={e => e.stopPropagation()}>
+            {nextStage && (
+              <button type="button"
+                onClick={() => onMove(nextStage)}
+                title={t("pipeline.card.moveTo", { stage: t(`stage.${nextStage}`), defaultValue: "Move to {{stage}}" })}
+                aria-label={t("pipeline.card.moveTo", { stage: t(`stage.${nextStage}`), defaultValue: "Move to {{stage}}" })}
+                className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors">
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button"
+                  aria-label={t("pipeline.card.moveMenu", { defaultValue: "Move to a stage" })}
+                  className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  {t("pipeline.card.moveMenu", { defaultValue: "Move to a stage" })}
+                </DropdownMenuLabel>
+                {PIPELINE_STAGES.filter(st => st.key !== deal.stage).map(st => (
+                  <DropdownMenuItem key={st.key} onSelect={() => onMove(st.key)} className="gap-2">
+                    <span className={cn("h-2 w-2 rounded-full", st.key === "won" ? "bg-success" : st.key === "lost" ? "bg-destructive" : "bg-primary")} />
+                    {t(`stage.${st.key}`)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
       </div>
 
       {/* Value */}

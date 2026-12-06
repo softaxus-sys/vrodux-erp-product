@@ -21,4 +21,14 @@ public sealed class CrmDashboardController(ISender sender) : CrmControllerBase
         var result = await sender.Send(new GetCrmDashboardQuery(), ct);
         return OkOrError(result);
     }
+
+    /// <summary>The redesigned dashboard: period KPIs vs the previous period, trend, funnel, sources,
+    /// forecast, team leaderboard and what needs attention. Scoped to the caller's tier like every list.</summary>
+    [HttpGet("overview")]
+    public async Task<IActionResult> Overview(
+        [FromQuery] string? from, [FromQuery] string? to, [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default)
+    {
+        var result = await sender.Send(new GetCrmOverviewQuery(from, to, utcOffsetMinutes), ct);
+        return OkOrError(result);
+    }
 }

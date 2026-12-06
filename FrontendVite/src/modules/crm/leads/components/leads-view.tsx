@@ -6,7 +6,7 @@ import {
   Search, Plus, Users, TrendingUp,
   Target, CheckCircle2, DollarSign, Zap, LayoutGrid, List,
   Building2, Calendar, Globe, ArrowRight, UploadCloud, Phone, Clock, Wallet, Tag,
-  ArrowUp, ArrowDown, Loader2, X, Mail
+  ArrowUp, ArrowDown, Loader2, X, Mail, RefreshCw
 } from "lucide-react";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import { ImportLeadsModal } from "./import-leads-modal";
 import { cn, formatCurrency, formatDate, getInitials, fitTextClass } from "@/lib/utils";
 import { useCurrency } from "@/hooks/use-currency";
 import { sourceLabel, SOURCE_LABELS, URGENCY_META, leadHeat, buildLeadSummary, formatCompactValue, leadDate, type LeadDto as Lead, type LeadStatus, type LeadSource, type DealStage } from "@/lib/crm/crm.api";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLeads, useLeadsPaged, useLeadsSummary, useSetLeadStatus, useConvertLead } from "@/hooks/crm/use-crm";
 import { useAssignableByTeam } from "@/hooks/identity/use-assignable-by-team";
 import { Pagination } from "@/components/ui/pagination";
@@ -277,7 +278,7 @@ function LeadsKanban({ leads, onLeadClick }: { leads: Lead[]; onLeadClick: (l: L
   };
 
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4 min-h-[500px]">
+    <div className="flex gap-4 overflow-x-auto overflow-y-hidden pb-3 h-[calc(100dvh-16rem)] min-h-[440px]">
       {/* Columns inherit the parent's sort order — filter() preserves it. */}
       {KANBAN_COLS.map(status => (
         <LeadColumn
@@ -320,9 +321,9 @@ function LeadColumn({
   const colValue = leads.reduce((s, l) => s + l.estimatedValue, 0);
 
   return (
-    <div className="flex flex-col flex-shrink-0 w-72" onDragOver={onDragOver} onDrop={onDrop} onDragLeave={onDragLeave}>
+    <div className="flex flex-col flex-shrink-0 w-72 h-full" onDragOver={onDragOver} onDrop={onDrop} onDragLeave={onDragLeave}>
       {/* Column header */}
-      <div className={cn("flex items-center justify-between px-3 py-2.5 rounded-xl mb-3 border transition-colors",
+      <div className={cn("flex items-center justify-between px-3 py-2.5 rounded-xl mb-3 border transition-colors shrink-0",
         isOver ? "border-primary/40 bg-primary/5" : `${sc.bg} border-transparent`)}>
         <div className="flex items-center gap-2">
           <span className={cn("text-xs font-bold uppercase tracking-wide", sc.color)}>{t(`status.${status}`)}</span>
@@ -335,7 +336,7 @@ function LeadColumn({
         </span>
       </div>
       {/* Cards */}
-      <div className={cn("flex flex-col gap-3 flex-1 rounded-xl p-1 transition-colors min-h-[100px]",
+      <div className={cn("flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl p-1 transition-colors",
         isOver && "bg-primary/3 ring-1 ring-primary/20")}>
         {visible.map((lead, i) => (
           <div
@@ -478,6 +479,14 @@ export function LeadsView() {
   const { data: pageData, isLoading: listLoading, isFetching, isError, error, refetch } =
     useLeadsPaged(pageParams);
 
+  // Pulls the latest leads without a page reload: the list, the board, the totals and any open lead.
+  // Leads arrive from portals and ads all day, and the list otherwise only updates when something is edited here.
+  const qc = useQueryClient();
+  const refreshAll = () => {
+    for (const k of ["leads", "leads-summary", "lead", "dashboard"])
+      qc.invalidateQueries({ queryKey: ["crm", k] });
+  };
+
   const pageItems  = pageData?.items ?? [];
   const totalCount = pageData?.totalCount ?? 0;
   const totalPages = pageData?.totalPages ?? 1;
@@ -592,6 +601,11 @@ export function LeadsView() {
             title={t("leads.assignedToMeTitle")}
           >
             <Users className="h-4 w-4" />{t("leads.assignedToMe")}
+          </Button>
+          <Button size="sm" variant="outline" className="h-9 gap-1.5 text-sm" onClick={refreshAll} disabled={isFetching}
+            title={t("leads.refresh", { defaultValue: "Refresh" })} aria-label={t("leads.refresh", { defaultValue: "Refresh" })}>
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            <span className="hidden sm:inline">{t("leads.refresh", { defaultValue: "Refresh" })}</span>
           </Button>
           <ExportMenu onCsv={exportCsv} onPdf={exportPdfReport} disabled={exporting} />
           <Can permission="crm.leads.create">
@@ -774,9 +788,12 @@ export function LeadsView() {
       {viewMode === "list" && (
         <Card>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
+            {/* The table scrolls inside its own frame. As a page-long block, its sideways scroll bar sat at
+                the very bottom of 25 rows and was never in view; here both bars are on the visible table
+                and the header stays put while you scroll down. */}
+            <div className="overflow-auto max-h-[calc(100dvh-14rem)] min-h-[320px]">
               <table className="w-full text-sm">
-                <thead className="border-y border-border bg-muted/30">
+                <thead className="border-y border-border [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-muted">
                   <tr>
                     <th className="px-4 py-3 w-10">
                       <input

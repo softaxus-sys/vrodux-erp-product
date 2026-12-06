@@ -9456,3 +9456,18 @@ portal listing, form responses and notes were visible only on the lead.
   "Will be disconnected", and has an "Untick all" link.
 - **Behaviour change:** a page that was enabled with NO ticked form used to receive everything; it now receives nothing.
 - Leads already delivered to the wrong workspace are not moved or removed. Tests: `MetaRoutingTests` (5). Not run against Meta.
+
+### Module 102d — CRM: redesigned dashboard + pipeline board that scrolls and moves
+- **Dashboard** (`/crm/dashboard`): `GET api/crm/dashboard/overview?from&to&utcOffsetMinutes` (`GetCrmOverviewHandler`). Period KPIs
+  against the equally long previous period, lead-flow trend (daily up to 45 days, then weekly, zero-filled), funnel and sources for
+  leads created in the period, open pipeline + forecast (snapshot), team leaderboard, and a "needs attention" panel (hot leads,
+  leads waiting over a day for first contact, overdue / due-today tasks). Every figure goes through `ILeadAccessGuard`, so a team
+  lead sees their team and a rep their own. The old `GET api/crm/dashboard` is unchanged (the main dashboard still uses it).
+  "Today" and day buckets follow the viewer's clock via `utcOffsetMinutes` (minutes EAST of UTC).
+- **Pipeline board**: scrolls inside its own frame (the scroll bar was at the bottom of a page-long stack, so Won/Lost sat unseen to
+  the right); edge arrows + fade, a stage strip that jumps to a column, auto-scroll while dragging near an edge, per-column
+  vertical scroll. Each card has a "next stage" arrow and a "move to…" menu, so a move no longer depends on dragging (also the only
+  way on touch screens). Drag and the menu share one path, so the Lost-reason prompt applies to both. Move controls need a
+  `crm.pipeline*.edit` tier.
+- Test: `CrmOverviewDatabaseTests` runs the query against a real SQL Server when `CRM_TEST_DB` is set (no-op otherwise).
+- Not looked at in a browser; not committed.
