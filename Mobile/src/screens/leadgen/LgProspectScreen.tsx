@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { hasPermission } from "@/store/auth.store";
 import { useLgImportToCrm, useLgProspect, useLgReveal, useLgUpdateProspect, useLgWallet } from "@/hooks/use-leadgen";
@@ -32,7 +32,9 @@ export default function LgProspectScreen({ route, navigation }: Props) {
   if (q.isError || !q.data) return <ErrorState message="Could not load this prospect." onRetry={() => q.refetch()} />;
   const p = q.data;
 
-  const canReveal = hasPermission(...LG_PROSPECTS_REVEAL) && !p.isRevealed && !p.suppressed;
+  // iOS: no spending of credits that were bought elsewhere (App Store guideline 3.1.1). Revealing a contact
+  // is done in the web app; everything already revealed still shows here.
+  const canReveal = Platform.OS !== "ios" && hasPermission(...LG_PROSPECTS_REVEAL) && !p.isRevealed && !p.suppressed;
   const canEdit = hasPermission(...LG_PROSPECTS_EDIT);
   const canImport = hasPermission(...LG_PROSPECTS_IMPORT) && p.isRevealed && !p.crmLeadId;
   const cost = wallet.data?.revealCost;
@@ -95,7 +97,7 @@ export default function LgProspectScreen({ route, navigation }: Props) {
         ) : (
           <>
             <Text style={styles.sub}>
-              Details are hidden until you reveal them.
+              {Platform.OS === "ios" ? "Contact details are not shown for this business yet." : "Details are hidden until you reveal them."}
               {p.hasPhone ? " A phone number is on file." : ""}
               {p.hasEmail ? " An email address is on file." : ""}
             </Text>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLgCreateSearch, useLgEstimate, useLgMeta } from "@/hooks/use-leadgen";
 import type { SearchInput } from "@/lib/leadgen.api";
@@ -100,7 +100,7 @@ export default function LgNewSearchScreen({ navigation }: Props) {
         {estimate.isError ? <Text style={styles.warn}>{errorMessage(estimate.error, "Could not check.")}</Text> : null}
       </View>
 
-      <Text style={styles.note}>Finding businesses is free. You only spend credits when you reveal a contact.</Text>
+      {Platform.OS !== "ios" ? <Text style={styles.note}>Finding businesses is free. You only spend credits when you reveal a contact.</Text> : null}
       <SubmitBar
         label="Run search"
         disabled={!valid}

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { hasPermission } from "@/store/auth.store";
 import { useLgDashboard, useLgInboxCounts } from "@/hooks/use-leadgen";
@@ -34,7 +34,7 @@ export default function LgHomeScreen({ navigation }: Props) {
         ) : (
           <>
             <View style={styles.tiles}>
-              <Tile styles={styles} label="Credits" value={String(d.balance)} />
+              {Platform.OS !== "ios" ? <Tile styles={styles} label="Credits" value={String(d.balance)} /> : null}
               <Tile styles={styles} label="Emails sent (30d)" value={String(d.sent)} />
               <Tile styles={styles} label="Replies" value={`${d.replies} · ${d.replyRatePercent.toFixed(1)}%`} />
               <Tile styles={styles} label="Interested" value={String(d.interested)} />
@@ -76,7 +76,7 @@ export default function LgHomeScreen({ navigation }: Props) {
             onPress={() => navigation.navigate("LgInbox")}
           />
         ) : null}
-        {hasPermission(...LG_CREDITS_VIEW) ? (
+        {Platform.OS !== "ios" && hasPermission(...LG_CREDITS_VIEW) ? (
           <MenuCard icon="database" title="Credits" subtitle="Balance and history" onPress={() => navigation.navigate("LgCredits")} />
         ) : null}
         {hasPermission(...LG_MAILBOXES_VIEW) ? (
