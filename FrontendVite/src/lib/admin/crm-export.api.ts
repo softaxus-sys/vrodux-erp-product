@@ -1,4 +1,6 @@
-import { apiClient } from "@/lib/api-client";
+// CRM answers with plain JSON, not the Identity { success, data } envelope, so this uses rawApiClient.
+// apiClient would reject every successful reply as "HTTP 200".
+import { rawApiClient } from "@/lib/api-client";
 import { getApiBaseUrl } from "@/lib/desktop";
 
 const BASE = `${getApiBaseUrl()}/api/admin/crm/tenants`;
@@ -101,13 +103,13 @@ const path = (tenantId: string, d: ExportDataset, what: "count" | "export") =>
 
 export const crmExportApi = {
   count: (tenantId: string, f: LeadExportFilter): Promise<LeadExportCount> =>
-    apiClient.get<LeadExportCount>(`${BASE}/${tenantId}/leads/count${qs(f)}`),
+    rawApiClient.get<LeadExportCount>(`${BASE}/${tenantId}/leads/count${qs(f)}`),
   export: (tenantId: string, f: LeadExportFilter): Promise<LeadExport> =>
-    apiClient.get<LeadExport>(`${BASE}/${tenantId}/leads/export${qs(f)}`),
+    rawApiClient.get<LeadExport>(`${BASE}/${tenantId}/leads/export${qs(f)}`),
 
   /** The popup's calls: any dataset, any of several statuses, a date range on the chosen date. */
   countOf: (tenantId: string, d: ExportDataset, o: ExportOptions): Promise<LeadExportCount> =>
-    apiClient.get<LeadExportCount>(`${path(tenantId, d, "count")}${optsQs(o)}`),
+    rawApiClient.get<LeadExportCount>(`${path(tenantId, d, "count")}${optsQs(o)}`),
   exportOf: <T,>(tenantId: string, d: ExportDataset, o: ExportOptions): Promise<DatasetExport<T>> =>
-    apiClient.get<DatasetExport<T>>(`${path(tenantId, d, "export")}${optsQs(o)}`),
+    rawApiClient.get<DatasetExport<T>>(`${path(tenantId, d, "export")}${optsQs(o)}`),
 };
