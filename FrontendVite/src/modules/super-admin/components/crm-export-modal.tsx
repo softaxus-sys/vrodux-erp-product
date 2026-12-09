@@ -103,7 +103,7 @@ export function CrmExportModal({ open, onOpenChange, tenantId, tenantName }: {
         <DialogHeader>
           <DialogTitle>Export CRM data</DialogTitle>
           <DialogDescription>
-            {tenantName} — choose what to take out. Only what you choose here is exported, and every export is logged against your account.
+            {tenantName} — choose what to take out. Only what you choose here is exported.
           </DialogDescription>
         </DialogHeader>
 

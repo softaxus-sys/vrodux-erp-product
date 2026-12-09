@@ -39,7 +39,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) caches.open(SHELL_CACHE).then((c) => c.put("/", res.clone()));
+          if (res.ok) {
+            // Clone NOW, before the page starts reading the response. Cloning inside the async cache call
+            // runs after the body has been used and throws "Response body is already used".
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put("/", copy)).catch(() => undefined);
+          }
           return res;
         })
         .catch(() => caches.match("/").then((cached) => cached || Response.error()))
@@ -54,7 +59,7 @@ self.addEventListener("fetch", (event) => {
         fetch(req).then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(ASSET_CACHE).then((c) => c.put(req, copy));
+            caches.open(ASSET_CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
           }
           return res;
         })

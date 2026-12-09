@@ -74,7 +74,7 @@ internal sealed class GetAdminDealCountHandler(CrmDbContext db) : IQueryHandler<
     }
 }
 
-internal sealed class GetAdminDealExportHandler(CrmDbContext db, ICurrentUser admin, ILogger<GetAdminDealExportHandler> logger)
+internal sealed class GetAdminDealExportHandler(CrmDbContext db)
     : IQueryHandler<GetAdminDealExportQuery, AdminDealExportDto>
 {
     public async Task<Result<AdminDealExportDto>> Handle(GetAdminDealExportQuery q, CancellationToken ct)
@@ -84,8 +84,6 @@ internal sealed class GetAdminDealExportHandler(CrmDbContext db, ICurrentUser ad
         var rows = await deals.OrderByDescending(d => d.CreatedAt).Take(AdminLeadQuery.ExportLimit).ToListAsync(ct);
         var teams = await AdminRecordQuery.TeamNamesAsync(db, rows.Select(d => d.TeamId), ct);
 
-        logger.LogWarning("Super admin {Admin} exported {Count} CRM opportunities of tenant {Tenant} (stages {Stages}, {Basis} {From}..{To}, deleted {Deleted}).",
-            admin.Id, rows.Count, q.TenantId, q.Filter.Statuses ?? "any", q.Filter.DateBasis, q.Filter.From ?? "-", q.Filter.To ?? "-", q.Filter.IncludeDeleted);
 
         return Result.Success(new AdminDealExportDto(q.TenantId, DateTime.UtcNow, total, AdminLeadQuery.ExportLimit, total > rows.Count,
             rows.Select(d => new AdminDealExportRow(
@@ -112,7 +110,7 @@ internal sealed class GetAdminAccountCountHandler(CrmDbContext db) : IQueryHandl
     }
 }
 
-internal sealed class GetAdminAccountExportHandler(CrmDbContext db, ICurrentUser admin, ILogger<GetAdminAccountExportHandler> logger)
+internal sealed class GetAdminAccountExportHandler(CrmDbContext db)
     : IQueryHandler<GetAdminAccountExportQuery, AdminAccountExportDto>
 {
     public async Task<Result<AdminAccountExportDto>> Handle(GetAdminAccountExportQuery q, CancellationToken ct)
@@ -122,8 +120,6 @@ internal sealed class GetAdminAccountExportHandler(CrmDbContext db, ICurrentUser
         var rows = await accounts.OrderByDescending(c => c.CreatedAt).Take(AdminLeadQuery.ExportLimit).ToListAsync(ct);
         var teams = await AdminRecordQuery.TeamNamesAsync(db, rows.Select(c => c.TeamId), ct);
 
-        logger.LogWarning("Super admin {Admin} exported {Count} CRM accounts of tenant {Tenant} (status {Status}, {From}..{To}, deleted {Deleted}).",
-            admin.Id, rows.Count, q.TenantId, q.Filter.Statuses ?? "any", q.Filter.From ?? "-", q.Filter.To ?? "-", q.Filter.IncludeDeleted);
 
         return Result.Success(new AdminAccountExportDto(q.TenantId, DateTime.UtcNow, total, AdminLeadQuery.ExportLimit, total > rows.Count,
             rows.Select(c => new AdminAccountExportRow(

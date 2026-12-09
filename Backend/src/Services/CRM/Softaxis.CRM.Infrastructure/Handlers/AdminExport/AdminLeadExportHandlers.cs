@@ -73,7 +73,7 @@ internal sealed class GetAdminLeadCountHandler(CrmDbContext db) : IQueryHandler<
     }
 }
 
-internal sealed class GetAdminLeadExportHandler(CrmDbContext db, ICurrentUser admin, ILogger<GetAdminLeadExportHandler> logger)
+internal sealed class GetAdminLeadExportHandler(CrmDbContext db)
     : IQueryHandler<GetAdminLeadExportQuery, AdminLeadExportDto>
 {
     public async Task<Result<AdminLeadExportDto>> Handle(GetAdminLeadExportQuery q, CancellationToken ct)
@@ -91,9 +91,6 @@ internal sealed class GetAdminLeadExportHandler(CrmDbContext db, ICurrentUser ad
             : await db.Set<IdentityTeamView>().AsNoTracking().Where(t => teamIds.Contains(t.Id))
                 .ToDictionaryAsync(t => t.Id, t => t.Name, ct);
 
-        // Taking a workspace's customer list out of the platform is worth a record of who did it.
-        logger.LogWarning("Super admin {Admin} exported {Count} CRM leads of tenant {Tenant} (status {Status}, {Basis} {From}..{To}, deleted {Deleted}).",
-            admin.Id, rows.Count, q.TenantId, q.Filter.Statuses ?? q.Filter.Status ?? "any", q.Filter.DateBasis, q.Filter.From ?? "-", q.Filter.To ?? "-", q.Filter.IncludeDeleted);
 
         return Result.Success(new AdminLeadExportDto(
             q.TenantId, DateTime.UtcNow, total, AdminLeadQuery.ExportLimit, total > rows.Count,

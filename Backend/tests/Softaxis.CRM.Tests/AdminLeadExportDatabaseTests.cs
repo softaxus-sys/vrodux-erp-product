@@ -66,7 +66,7 @@ public class AdminLeadExportDatabaseTests
             Assert.Equal(3, count.Value.Total);
             Assert.Equal(1, count.Value.ByStatus.Single(s => s.Status == "converted").Count);
 
-            var export = new GetAdminLeadExportHandler(q, new Admin(), NullLogger<GetAdminLeadExportHandler>.Instance);
+            var export = new GetAdminLeadExportHandler(q);
             var all = await export.Handle(new GetAdminLeadExportQuery(a, new AdminLeadFilter()), default);
             Assert.True(all.IsSuccess);
             Assert.Equal(3, all.Value.Rows.Count);
@@ -116,9 +116,8 @@ public class AdminLeadExportDatabaseTests
 
             TenantAmbient.Set(null, true, true);
             await using var q = NewDb();
-            var user = new Admin();
 
-            var dealExport = new GetAdminDealExportHandler(q, user, NullLogger<GetAdminDealExportHandler>.Instance);
+            var dealExport = new GetAdminDealExportHandler(q);
             var all = await dealExport.Handle(new GetAdminDealExportQuery(a, new AdminRecordFilter()), default);
             Assert.Equal(4, all.Value.Rows.Count);                                          // nothing from workspace B
 
@@ -141,13 +140,13 @@ public class AdminLeadExportDatabaseTests
             var dealCount = await new GetAdminDealCountHandler(q).Handle(new GetAdminDealCountQuery(a, new AdminRecordFilter("won,lost")), default);
             Assert.Equal(3, dealCount.Value.Total);
 
-            var accounts = await new GetAdminAccountExportHandler(q, user, NullLogger<GetAdminAccountExportHandler>.Instance)
+            var accounts = await new GetAdminAccountExportHandler(q)
                 .Handle(new GetAdminAccountExportQuery(a, new AdminRecordFilter()), default);
             Assert.Single(accounts.Value.Rows);
             Assert.Equal("Acme Ltd", accounts.Value.Rows[0].Name);
 
             // Leads: several statuses at once, and the older single-status value still works.
-            var leads = new GetAdminLeadExportHandler(q, user, NullLogger<GetAdminLeadExportHandler>.Instance);
+            var leads = new GetAdminLeadExportHandler(q);
             var both = await leads.Handle(new GetAdminLeadExportQuery(a, new AdminLeadFilter(Statuses: "new,converted")), default);
             Assert.Equal(2, both.Value.Rows.Count);
             var convertedOnly = await leads.Handle(new GetAdminLeadExportQuery(a, new AdminLeadFilter(Statuses: "converted")), default);
