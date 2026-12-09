@@ -9471,3 +9471,27 @@ portal listing, form responses and notes were visible only on the lead.
   `crm.pipeline*.edit` tier.
 - Test: `CrmOverviewDatabaseTests` runs the query against a real SQL Server when `CRM_TEST_DB` is set (no-op otherwise).
 - Not looked at in a browser; not committed.
+
+### Module 103 — Super admin: export a workspace's CRM leads (Excel / CSV / PDF)
+- Super-admin tenant page → **CRM Export** tab (shown when the workspace has the CRM). Filters: status, created-from/to, include deleted.
+  It shows how many leads match (and by status) before anything is downloaded.
+- `GET api/admin/crm/tenants/{tenantId}/leads/count` and `/export` (`CrmAdminExportController`, `[Authorize(Policy = "SuperAdminOnly")]`, so no
+  tenant permission opens it). `AdminLeadQuery` names the workspace explicitly (`EF.Property TenantId == tenantId` + `IgnoreQueryFilters`): a super
+  admin bypasses the tenant filter, so without that predicate this would read every workspace. An unknown tenant id returns nothing.
+- One export holds at most 50,000 leads (the newest; the screen says when it is capped). Every export is logged at warning level with the admin id,
+  tenant, filters and count — there is no audit-table row (CRM has no audit table).
+- File building is client-side: `.xlsx` through the lazily loaded `xlsx` library (cells typed, so lead text is never evaluated as a formula); CSV
+  prefixes cells starting with = + - @ with an apostrophe (phone numbers excepted) because lead text can come from anyone who posts to a webhook;
+  PDF is the browser print window with a column subset and the newest 2,000 rows. Dates are UTC.
+- Test: `AdminLeadExportDatabaseTests` (real SQL Server when `CRM_TEST_DB` is set) — only the named workspace is returned, filters work, unknown tenant is empty.
+- Not looked at in a browser; not committed.
+
+### Module 103b — Super-admin export becomes a popup: leads, opportunities, accounts, by status and date
+- **CRM Export tab** now has one **Export…** button that opens a popup (`crm-export-modal.tsx`). Choices: **what** (Leads / Opportunities / Accounts), **status or stage**
+  (any number: only Won, only Negotiation, only Converted, several together, or All), **date range** with quick ranges and a choice of which date it applies to
+  (created; converted for leads; won/lost date for opportunities), include deleted, and **which columns** (column lists in `crm-export-columns.ts`). A live count shows what will be exported.
+- Backend: `GET api/admin/crm/tenants/{id}/leads|deals|accounts/count|export` (all `SuperAdminOnly`). `statuses` is a comma-separated list (any of). Leads keep the older single `status`.
+  Opportunities and accounts live in `CrmAdminRecordsExportController` + `AdminCrmExportHandlers.cs`. Same rule as before: the workspace is always named explicitly, because a super admin bypasses the tenant filter.
+- A date range on "converted" or "won/lost" only matches records that have that date; a new lead has no conversion date.
+- Test: `AdminLeadExportDatabaseTests` (real SQL Server when `CRM_TEST_DB` is set) covers opportunities, accounts, several statuses at once and both date bases. Passes locally.
+- Not built: the same popup for tenant users inside their own CRM (it would need the lead / opportunity / account access tiers applied). Not looked at in a browser; not committed.
