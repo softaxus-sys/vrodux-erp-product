@@ -1,3 +1,4 @@
+import { resolveNotificationLink } from "@/lib/notification-link";
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -43,7 +44,8 @@ export function NotificationPanel() {
     if (!n.read) markRead.mutate(n.id);
     if (n.link) {
       setNotificationPanelOpen(false);
-      navigate(n.link);
+      // Some server links need turning into a real page address first (see notification-link.ts).
+      void resolveNotificationLink(n.link).then(navigate);
     }
   }, [markRead, navigate, setNotificationPanelOpen]);
 

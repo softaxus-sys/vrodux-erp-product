@@ -32,6 +32,8 @@ export default function LeadsListScreen({ navigation }: Props) {
     { label: "New", enabled: hasPermission(...CRM_LEADS_CREATE), onPress: () => navigation.navigate("LeadForm") },
   ]);
   const [status, setStatus] = useState("open");
+  // Newest first by default: an agent opens the list to see what just came in. "Hottest" is one tap away.
+  const [hottestFirst, setHottestFirst] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<LeadDto[]>([]);
@@ -41,13 +43,13 @@ export default function LeadsListScreen({ navigation }: Props) {
     pageSize: PAGE_SIZE,
     search,
     status,
-    sortBy: "score",
+    sortBy: hottestFirst ? "score" : "date",
     sortDesc: true,
   });
 
   useEffect(() => {
     setPage(1);
-  }, [status, search]);
+  }, [status, search, hottestFirst]);
 
   useEffect(() => {
     if (!query.data) return;
@@ -75,6 +77,7 @@ export default function LeadsListScreen({ navigation }: Props) {
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} active={status === f.key} onPress={() => setStatus(f.key)} />
         ))}
+        <Chip label="🔥 Hottest first" active={hottestFirst} onPress={() => setHottestFirst((v) => !v)} />
       </View>
 
       {query.isError ? (

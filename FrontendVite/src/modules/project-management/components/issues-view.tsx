@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useParams, Link } from "react-router-dom";
+import { useDeepLink } from "@/hooks/use-deep-link";
 import { motion } from "framer-motion";
 import { ArrowLeft, ListIcon, ListTodo, ListChecks, Plus, Search, Loader2, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ export function IssuesView() {
   const [sortDir, setSortDir] = React.useState<1 | -1>(1);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [selectedIssueId, setSelectedIssueId] = React.useState<string | null>(null);
+  // An alert link (…/issues?issue={id}) opens that issue.
+  useDeepLink("issue", setSelectedIssueId);
 
   const assignees = React.useMemo(
     () => Array.from(new Set(issues.map(i => i.assigneeName).filter(Boolean))) as string[],

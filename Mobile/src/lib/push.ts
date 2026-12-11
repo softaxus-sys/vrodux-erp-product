@@ -44,6 +44,13 @@ export async function registerForPushAsync(): Promise<void> {
         name: "Default",
         importance: Notifications.AndroidImportance.DEFAULT,
       });
+      // New leads and assignments: show as a banner with sound. Android fixes a channel's importance once
+      // it exists on a device, so this is a new channel rather than a change to "default".
+      await Notifications.setNotificationChannelAsync("alerts", {
+        name: "Alerts",
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+      });
     }
 
     const current = await Notifications.getPermissionsAsync();

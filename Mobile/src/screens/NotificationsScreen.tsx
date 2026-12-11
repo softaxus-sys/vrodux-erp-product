@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import {
 import { ErrorState, LoadingState } from "@/components/ui";
 import { fontSize, fontWeight, radius, spacing, useAppTheme, type AppColors } from "@/theme";
 import type { AppNotificationDto } from "@/types/notifications";
+import { notificationTarget, type NotificationTarget } from "@/navigation/notification-links";
 
 const TYPE_ICON: Record<string, keyof typeof Feather.glyphMap> = {
   mention: "at-sign",
@@ -30,10 +31,11 @@ const TYPE_ICON: Record<string, keyof typeof Feather.glyphMap> = {
  */
 export default function NotificationsScreen({
   onClose,
-  onOpenLead,
+  onOpen,
 }: {
   onClose: () => void;
-  onOpenLead: (leadId: string) => void;
+  /** Goes to the screen the alert is about. Returns false when this session has no such screen. */
+  onOpen: (target: NotificationTarget) => boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -46,12 +48,14 @@ export default function NotificationsScreen({
   const markAllRead = useMarkAllNotificationsRead();
   const dismiss = useDismissNotification();
 
+  // An alert with nowhere to go on the phone (or whose access was revoked) opens in full instead.
+  const [expanded, setExpanded] = useState<string | null>(null);
+
   function handlePress(n: AppNotificationDto) {
     if (!n.read) markRead.mutate(n.id);
-    if (n.relatedToType === "lead" && n.relatedToId) {
-      onClose();
-      onOpenLead(n.relatedToId);
-    }
+    const target = notificationTarget(n);
+    if (target && onOpen(target)) return;
+    setExpanded((cur) => (cur === n.id ? null : n.id));
   }
 
   return (
@@ -84,7 +88,10 @@ export default function NotificationsScreen({
           contentContainerStyle={[styles.list, { paddingBottom: spacing.lg + insets.bottom }]}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         >
-          {data.items.map((n) => (
+          {data.items.map((n) => {
+            const target = notificationTarget(n);
+            const open = expanded === n.id;
+            return (
             <Pressable
               key={n.id}
               style={[styles.row, !n.read && styles.rowUnread]}
@@ -98,9 +105,14 @@ export default function NotificationsScreen({
                 />
               </View>
               <View style={styles.rowBody}>
-                <Text style={styles.rowTitle} numberOfLines={2}>{n.title}</Text>
-                {!!n.message && <Text style={styles.rowMessage} numberOfLines={2}>{n.message}</Text>}
+                <Text style={styles.rowTitle} numberOfLines={open ? undefined : 2}>{n.title}</Text>
+                {!!n.message && <Text style={styles.rowMessage} numberOfLines={open ? undefined : 2}>{n.message}</Text>}
                 <Text style={styles.rowDate}>{new Date(n.createdAt).toLocaleString()}</Text>
+                {target ? (
+                  <Text style={styles.rowAction}>{target.label} ›</Text>
+                ) : open ? (
+                  <Text style={styles.rowDate}>This one opens on the web app.</Text>
+                ) : null}
               </View>
               {!n.read && <View style={styles.unreadDot} />}
               {/* Stops propagation implicitly -- a nested Pressable swallows the tap before the
@@ -113,7 +125,8 @@ export default function NotificationsScreen({
                 <Feather name="x" size={13} color={colors.subtleForeground} />
               </Pressable>
             </Pressable>
-          ))}
+            );
+          })}
         </ScrollView>
       )}
     </View>
@@ -136,6 +149,7 @@ function createStyles(colors: AppColors) {
     headerTitle: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.foreground },
     headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
     headerButton: { padding: spacing.xs },
+    rowAction: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.primary, marginTop: 2 },
     markAllText: { fontSize: fontSize.sm, fontWeight: fontWeight.medium, color: colors.primary },
 
     list: { padding: spacing.lg, gap: spacing.sm },

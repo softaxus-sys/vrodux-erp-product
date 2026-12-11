@@ -9,7 +9,9 @@ import { PipelineBoard } from "./pipeline-board";
 import { DealDrawer } from "./deal-drawer";
 import { AddDealForm } from "./add-deal-form";
 import { cn } from "@/lib/utils";
-import { PIPELINE_STAGES, type DealDto as Deal } from "@/lib/crm/crm.api";
+import { PIPELINE_STAGES, crmApi, type DealDto as Deal } from "@/lib/crm/crm.api";
+import { useDeepLink } from "@/hooks/use-deep-link";
+import { toast } from "sonner";
 import { useDealsPaged, useCrmSummary } from "@/hooks/crm/use-crm";
 import { useCurrency } from "@/hooks/use-currency";
 import { toCsv, downloadFile } from "@/lib/csv";
@@ -29,6 +31,13 @@ export function PipelineView() {
   const currency = useCurrency();
   const [selectedDeal, setSelectedDeal] = React.useState<Deal | null>(null);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // An alert link (/crm/pipeline?deal={id}) opens that opportunity.
+  useDeepLink("deal", (id) => {
+    crmApi.getDeal(id)
+      .then((d) => { setSelectedDeal(d); setDrawerOpen(true); })
+      // Deleted, or not one this person may see: the server answers 404.
+      .catch(() => toast.error("That opportunity is no longer available to you."));
+  });
   const [viewMode, setViewMode] = React.useState<ViewMode>("board");
   const [search, setSearch] = React.useState("");
   const [stageFilter, setStageFilter] = React.useState("all");

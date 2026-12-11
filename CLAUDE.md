@@ -9495,3 +9495,12 @@ portal listing, form responses and notes were visible only on the lead.
 - A date range on "converted" or "won/lost" only matches records that have that date; a new lead has no conversion date.
 - Test: `AdminLeadExportDatabaseTests` (real SQL Server when `CRM_TEST_DB` is set) covers opportunities, accounts, several statuses at once and both date bases. Passes locally.
 - Not built: the same popup for tenant users inside their own CRM (it would need the lead / opportunity / account access tiers applied). Not looked at in a browser; not committed.
+
+### Module 104 — Alerts open the thing they are about (web and mobile)
+- **Web:** the bell and the toast already navigated to the alert's link, but several targets ignored it. `hooks/use-deep-link.ts` (one pattern: read the parameter, strip it, open the record) now
+  opens an opportunity (`/crm/pipeline?deal=`), an account (`/crm/customers?customer=`), a project issue (`?issue=`), an integration (`/settings/integrations?integration=`) and an SEO site (`/seo/sites?site=`),
+  next to leads and Lead Generation threads which already worked. `lib/notification-link.ts` rewrites the two server links that are not page addresses: `/project-management/issues?issue={id}`
+  (looks the issue up for its project) and `/seo/sites/{id}`. Never throws; falls back to the module's start page.
+- **Mobile:** `navigation/notification-links.ts` maps a link to a tab/screen (lead, opportunity, account, tasks, approvals, HR, issue, Lead Generation reply/mailboxes/results, property, module home). Used by the bell list and by a
+  tapped push, so they cannot disagree. An alert with no screen on the phone opens in full instead. Rows show an action label ("Open lead ›").
+- Not run in a browser or on a device.

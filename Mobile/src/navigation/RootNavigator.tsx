@@ -19,30 +19,10 @@ import NotificationsScreen from "@/screens/NotificationsScreen";
 import { FloatingAiButton } from "@/components/ai/FloatingAiButton";
 import { NotificationBellButton } from "@/components/notifications/NotificationBellButton";
 import { getTabLayout } from "@/navigation/tab-config";
+import { openNotificationTarget, pushTarget } from "@/navigation/notification-links";
 import { LoadingState } from "@/components/ui";
 import { buildNavTheme, buildStackScreenOptions, fontSize, fontWeight, useAppTheme } from "@/theme";
 import type { AppTabParamList, AuthStackParamList } from "@/navigation/types";
-
-/** Both the "open notifications" bell and a tapped OS push notification need to land on the same
- *  lead detail screen, nested two navigators deep (tab -> Leads stack -> LeadDetail) -- a shape
- *  React Navigation's typed `navigate` isn't built to express from outside the tree. Kept in one
- *  place rather than duplicated between the bell handler and the push-tap listener below. */
-function openLeadDetail(navRef: ReturnType<typeof useNavigationContainerRef<AppTabParamList>>, leadId: string) {
-  if (!navRef.isReady()) return;
-  // "Leads" only exists as a registered route for a session that currently holds CRM lead access
-  // (tab-config.ts). A notification referencing a lead can, in principle, be tapped after that
-  // access was revoked -- guard rather than let an unregistered-route navigate throw, and swallow
-  // any other unexpected navigation error for the same reason (see Mobile/README.md).
-  if (!navRef.getState()?.routeNames?.includes("Leads")) return;
-  try {
-    (navRef as { navigate: (name: string, params: unknown) => void }).navigate("Leads", {
-      screen: "LeadDetail",
-      params: { leadId, leadName: "Lead" },
-    });
-  } catch {
-    // Best-effort deep link -- worst case the user opens the lead manually from its tab.
-  }
-}
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const Tabs = createBottomTabNavigator<AppTabParamList>();
@@ -142,19 +122,17 @@ function AuthenticatedApp({ navigationRef }: { navigationRef: ReturnType<typeof 
   }, [prefsReady]);
 
   // Register this device's push token once per authenticated session, and route a tapped OS
-  // notification straight to its lead -- same destination the in-app bell list uses (see
-  // openLeadDetail above). Never blocks anything: both are best-effort (see push.ts).
+  // notification to the screen it is about -- same destinations the in-app bell list uses
+  // (notification-links.ts). Never blocks anything: both are best-effort (see push.ts).
   useEffect(() => {
     registerForPushAsync();
 
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { type?: string; leadId?: string } | undefined;
-      if (data?.type === "lead" && data.leadId) {
-        setNotificationsOpen(false);
-        openLeadDetail(navigationRef, data.leadId);
-      } else {
-        setNotificationsOpen(true);
-      }
+      const data = response.notification.request.content.data as { type?: string; leadId?: string; link?: string } | undefined;
+      // Open the screen the alert is about; when the phone has none (or access was revoked), show the list.
+      const target = pushTarget(data);
+      if (target && openNotificationTarget(navigationRef, target)) setNotificationsOpen(false);
+      else setNotificationsOpen(true);
     });
     return () => sub.remove();
   }, [navigationRef]);
@@ -175,9 +153,10 @@ function AuthenticatedApp({ navigationRef }: { navigationRef: ReturnType<typeof 
       >
         <NotificationsScreen
           onClose={() => setNotificationsOpen(false)}
-          onOpenLead={(leadId) => {
-            setNotificationsOpen(false);
-            openLeadDetail(navigationRef, leadId);
+          onOpen={(target) => {
+            const opened = openNotificationTarget(navigationRef, target);
+            if (opened) setNotificationsOpen(false);
+            return opened;
           }}
         />
       </Modal>

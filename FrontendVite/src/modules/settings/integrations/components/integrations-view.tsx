@@ -9,6 +9,7 @@ import {
   ChevronDown, Inbox, TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useDeepLink } from "@/hooks/use-deep-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn, formatDate } from "@/lib/utils";
@@ -115,6 +116,8 @@ export function IntegrationsView() {
   const [search, setSearch] = React.useState("");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
   const [configureId, setConfigureId] = React.useState<string | null>(null);
+  // An alert link (/settings/integrations?integration={id}) opens that connection's settings.
+  useDeepLink("integration", setConfigureId);
   const [metaSelectId, setMetaSelectId] = React.useState<string | null>(null);
   const [connecting, setConnecting] = React.useState<string | null>(null);
 

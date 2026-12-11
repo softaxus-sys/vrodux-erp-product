@@ -58,7 +58,9 @@ export default function LeadDetailScreen({ route, navigation }: Props) {
   const phone = cleanPhone(l.phone);
   const whatsapp = cleanPhone(l.whatsApp || l.phone);
   // Convert is only offered pre-conversion -- convertedDealStage means it already happened.
-  const canConvert = !l.convertedDealStage && (l.status === "qualified" || l.status === "contacted");
+  // Changing status, converting and logging activity all need an edit tier on leads (the server refuses
+  // anyone without one), so a view-only role is not offered buttons that can only fail.
+  const canConvert = canEditLead && !l.convertedDealStage && (l.status === "qualified" || l.status === "contacted");
 
   function submitStatus(status: string) {
     setStatus.mutate({ id: l.id, status });
@@ -167,7 +169,7 @@ export default function LeadDetailScreen({ route, navigation }: Props) {
       ) : null}
 
       {/* Status */}
-      {nextStatuses.length > 0 ? (
+      {canEditLead && nextStatuses.length > 0 ? (
         <SectionCard title="Move status">
           <View style={styles.chipRow}>
             {nextStatuses.map((s) =>
@@ -182,13 +184,16 @@ export default function LeadDetailScreen({ route, navigation }: Props) {
               )
             )}
           </View>
+          {setStatus.isError ? <Text style={styles.errorText}>Could not change the status. You may not have access to this lead.</Text> : null}
         </SectionCard>
       ) : null}
 
       {/* Log activity */}
-      <SectionCard title="Log activity">
-        <ActivityComposer relatedToType="lead" relatedToId={l.id} relatedToName={l.fullName} />
-      </SectionCard>
+      {canEditLead ? (
+        <SectionCard title="Log activity">
+          <ActivityComposer relatedToType="lead" relatedToId={l.id} relatedToName={l.fullName} />
+        </SectionCard>
+      ) : null}
 
       {/* Activity feed */}
       <SectionCard title="Recent activity">

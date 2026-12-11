@@ -13,7 +13,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CustomerDrawer } from "./customer-drawer";
 import { AddCustomerForm } from "./add-customer-form";
 import { cn, formatCurrency, formatDate, getInitials, fitTextClass } from "@/lib/utils";
-import { type CustomerDto as Customer, type CustomerStatus, type CustomerTier } from "@/lib/crm/crm.api";
+import { crmApi, type CustomerDto as Customer, type CustomerStatus, type CustomerTier } from "@/lib/crm/crm.api";
+import { useDeepLink } from "@/hooks/use-deep-link";
+import { toast } from "sonner";
 import { useCustomers, useCustomersSummary } from "@/hooks/crm/use-crm";
 import { useCurrency } from "@/hooks/use-currency";
 import { Pager } from "@/components/ui/pager";
@@ -182,6 +184,12 @@ export function CustomersView() {
   const [viewMode, setViewMode] = React.useState<ViewMode>("list");
   const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | null>(null);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // An alert link (/crm/customers?customer={id}) opens that account.
+  useDeepLink("customer", (id) => {
+    crmApi.getCustomer(id)
+      .then((c) => { setSelectedCustomer(c); setDrawerOpen(true); })
+      .catch(() => toast.error("That account is no longer available to you."));
+  });
   const [showAddForm, setShowAddForm] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<Customer | null>(null);
   const openEditCustomer = (c: Customer) => { setDrawerOpen(false); setEditingCustomer(c); setShowAddForm(true); };

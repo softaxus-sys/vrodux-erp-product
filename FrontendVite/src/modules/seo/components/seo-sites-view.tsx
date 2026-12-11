@@ -1,5 +1,6 @@
 import * as React from "react";
 import { toast } from "sonner";
+import { useDeepLink } from "@/hooks/use-deep-link";
 import { Plus, Globe, Rocket, Check, Clock, AlertCircle, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate } from "@/lib/utils";
@@ -22,6 +23,9 @@ export function SeoSitesView() {
   const [detailSiteId, setDetailSiteId] = React.useState<string | null>(null);
   const [detailInitialTab, setDetailInitialTab] = React.useState<"fixes" | "google" | undefined>(undefined);
   const [pendingDelete, setPendingDelete] = React.useState<SiteDto | null>(null);
+  // An alert link (/seo/sites?site={id}) opens that site. The Google return also carries ?site=, with
+  // provider=google, and has its own handler below, so it is left alone.
+  useDeepLink("site", setDetailSiteId, !window.location.search.includes("provider=google"));
 
   // Google OAuth returns here as a full-page redirect (?provider=google&status=&site=). Where it
   // reopens depends on where the user started the connect flow — the setup wizard (first-time

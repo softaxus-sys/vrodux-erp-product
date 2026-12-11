@@ -37,7 +37,7 @@ public sealed class ExpoPushNotificationSender(
         for (var offset = 0; offset < tokens.Count; offset += BatchSize)
         {
             var batch = tokens.Skip(offset).Take(BatchSize).ToList();
-            var messages = batch.Select(t => new ExpoMessage(t, title, body, "default", data)).ToList();
+            var messages = batch.Select(t => new ExpoMessage(t, title, body, "default", data, "high", "alerts")).ToList();
 
             try
             {
@@ -84,5 +84,9 @@ public sealed class ExpoPushNotificationSender(
 
     private sealed record ExpoMessage(
         string To, string Title, string Body, string Sound,
-        [property: JsonPropertyName("data")] IReadOnlyDictionary<string, string>? Data);
+        [property: JsonPropertyName("data")] IReadOnlyDictionary<string, string>? Data,
+        // "high" asks the phone to deliver at once, even while it is idle; without it Android can hold a
+        // push back for minutes, which is what a new-lead alert must not do. "alerts" is the channel the
+        // app creates with banner importance (older app builds without it fall back to the default channel).
+        string Priority = "high", string ChannelId = "alerts");
 }
